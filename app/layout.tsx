@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://yazid-mauln.github.io/NewYearGreetings/"),
   title: "Happy New Year 2027 · For Helena",
   description:
-    "A New Year 2027 digital keepsake filled with watercolor blooms, interactive 3D Pingu, a So High School mixtape, and a memory book for Helena.",
+    "A New Year 2027 digital keepsake filled with watercolor blooms, interactive 3D Pingu, our Lucky mixtape, and a memory book for Helena.",
   alternates: { canonical: "./" },
   openGraph: {
     type: "website",

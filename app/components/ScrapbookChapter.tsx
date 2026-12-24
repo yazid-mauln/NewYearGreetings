@@ -362,25 +362,27 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
 
         {/* Mini 4-memory film strip preview */}
         <div className="grid grid-cols-4 gap-2 w-full max-w-[310px] mx-auto">
-          {memories.map((photo) => (
-            <button
-              key={photo.id}
-              type="button"
-              disabled={isLeafClone}
-              onClick={() => setSelectedPhoto(photo)}
-              aria-label={`View photo ${photo.caption}`}
-              className="relative aspect-square overflow-hidden rounded-[4px] border border-[#E4D9C7] bg-[#F2ECE1] transition-transform duration-200 hover:scale-105 cursor-pointer"
-            >
-              <Image
-                src={photo.src}
-                alt={photo.caption}
-                fill
-                loading="eager"
-                sizes="90px"
-                className="object-cover"
-              />
-            </button>
-          ))}
+          {[memories[0], memories[4], memories[6], memories[9]]
+            .filter(Boolean)
+            .map((photo) => (
+              <button
+                key={photo.id}
+                type="button"
+                disabled={isLeafClone}
+                onClick={() => setSelectedPhoto(photo)}
+                aria-label={`View photo ${photo.caption}`}
+                className="relative aspect-square overflow-hidden rounded-[4px] border border-[#E4D9C7] bg-[#F2ECE1] transition-transform duration-200 hover:scale-105 cursor-pointer"
+              >
+                <Image
+                  src={photo.src}
+                  alt={photo.caption}
+                  fill
+                  loading="eager"
+                  sizes="90px"
+                  className="object-cover object-[50%_22%]"
+                />
+              </button>
+            ))}
         </div>
 
         <div className="flex items-center justify-between pt-3 border-t border-[#EFE6D6] text-[12px] text-[#7A6C5D]">
@@ -543,7 +545,7 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
                     fill
                     loading="eager"
                     sizes="180px"
-                    className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                    className="object-cover object-[50%_20%] transition-transform duration-500 group-hover:scale-[1.04]"
                   />
                 </div>
                 <p className="mt-2.5 text-center font-serif text-[0.86rem] leading-tight text-[#4C4136]">

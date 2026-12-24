@@ -69,7 +69,7 @@ const GIFT_ITEMS: {
     subtitle: "4-page memory book & Pingu",
     imageSrc: "/images/memories/memory-1.jpg",
     frameClass: "bg-[#F3ECE0]",
-    imgClass: "object-cover",
+    imgClass: "object-cover object-[50%_22%]",
   },
 ];
 

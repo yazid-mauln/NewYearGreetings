@@ -75,7 +75,7 @@ export function LetterChapter({ onBack }: LetterChapterProps) {
 
         {/* Cleanly Spaced Tilted Polaroid Memories (readable full-width on phone, 3-up tablet, vertical rail desktop) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-5 lg:gap-6">
-          {memories.slice(0, 3).map((photo, idx) => {
+          {[memories[1], memories[5], memories[6]].filter(Boolean).map((photo, idx) => {
             const tilts = ["lg:-rotate-2", "lg:rotate-2", "lg:-rotate-1"];
             return (
               <figure
@@ -92,7 +92,7 @@ export function LetterChapter({ onBack }: LetterChapterProps) {
                     alt={photo.caption}
                     fill
                     sizes="(max-width: 640px) 88vw, (max-width: 1024px) 30vw, 260px"
-                    className="object-cover"
+                    className="object-cover object-[50%_22%]"
                   />
                 </div>
                 <figcaption className="mt-2.5 text-center font-serif text-[0.94rem] text-[#53473C]">

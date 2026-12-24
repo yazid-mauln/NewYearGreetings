@@ -75,7 +75,7 @@ export function NewYearGiftExperience() {
     scrapbook: false,
   });
 
-  // Track & YouTube playback state — auto-starts Taylor Swift "So High School" immediately on site open
+  // Track & YouTube playback state — auto-starts "Lucky" by Crying City immediately on site open
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
   const [isTrackPlaying, setIsTrackPlaying] = useState(true);
   const [hasStartedTrack, setHasStartedTrack] = useState(true);
@@ -149,7 +149,7 @@ export function NewYearGiftExperience() {
     []
   );
 
-  // Guarantee unmuted playback of "So High School" on the very first tap/click if browser paused autoplay
+  // Guarantee unmuted playback of "Lucky" on the very first tap/click if browser paused autoplay
   useEffect(() => {
     const unlockSong = () => {
       if (unlockedAudioRef.current) return;
@@ -222,7 +222,7 @@ export function NewYearGiftExperience() {
     [stage]
   );
 
-  // Envelope click -> ensure So High School plays unmuted -> flap opens -> 60fps 3D canvas flower burst -> Hub
+  // Envelope click -> ensure "Lucky" plays unmuted -> flap opens -> 60fps 3D canvas flower burst -> Hub
   const handleOpenEnvelope = useCallback(() => {
     if (envelopePhase !== "idle") return;
     playEnvelopeChime();
@@ -483,7 +483,7 @@ export function NewYearGiftExperience() {
         ) : null}
       </div>
 
-      {/* Persistent KeepsakeDrawer + YouTube player mounted from first paint so "So High School" plays immediately on site open */}
+      {/* Persistent KeepsakeDrawer + YouTube player mounted from first paint so "Lucky" plays immediately on site open */}
       <KeepsakeDrawer
         isOpen={isDrawerOpen}
         onToggle={() => setIsDrawerOpen((prev) => !prev)}

@@ -68,6 +68,14 @@ export function ScrollableMemoryGallery({
   const m2 = memories[1];
   const m3 = memories[2];
   const m4 = memories[3];
+  const m5 = memories[4] ?? memories[0];
+  const m6 = memories[5] ?? memories[1];
+  const m7 = memories[6] ?? memories[2];
+  const m8 = memories[7] ?? memories[3];
+  const m9 = memories[8] ?? memories[1];
+  const m10 = memories[9] ?? memories[0];
+  const m11 = memories[10] ?? memories[2];
+  const photostripPhotos = [m6, m11, m10, m4];
 
   const handleShutterClick = () => {
     playCameraShutter();
@@ -546,7 +554,7 @@ export function ScrollableMemoryGallery({
               </button>
 
               <div className="flex items-center gap-3 -mt-2">
-                {[m2, m3].map((item) => (
+                {[m5, m9].map((item) => (
                   <button
                     key={item.id}
                     data-m-reveal
@@ -560,7 +568,7 @@ export function ScrollableMemoryGallery({
                       alt={item.caption}
                       fill
                       sizes="80px"
-                      className="object-cover"
+                      className="object-cover object-[50%_22%]"
                     />
                   </button>
                 ))}
@@ -605,21 +613,21 @@ export function ScrollableMemoryGallery({
 
                 <button
                   type="button"
-                  onClick={() => setSelectedPhoto(m1)}
-                  aria-label={`Enlarge photo ${m1.caption}`}
+                  onClick={() => setSelectedPhoto(m2)}
+                  aria-label={`Enlarge photo ${m2.caption}`}
                   className="group relative w-full max-w-[295px] aspect-[4/3] overflow-hidden rounded-[4px] bg-[#EAE3D6] shadow-md -rotate-1 transition-transform duration-300 hover:rotate-0 hover:scale-[1.02] cursor-pointer"
                 >
                   <Image
-                    src={m1.src}
-                    alt={m1.caption}
+                    src={m2.src}
+                    alt={m2.caption}
                     fill
                     sizes="295px"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-105"
                   />
                 </button>
 
                 <div className="grid grid-cols-2 gap-4 w-full max-w-[300px]">
-                  {[m2, m3].map((photo, idx) => (
+                  {[m8, m9].map((photo, idx) => (
                     <button
                       key={photo.id}
                       type="button"
@@ -634,7 +642,7 @@ export function ScrollableMemoryGallery({
                         alt={photo.caption}
                         fill
                         sizes="150px"
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="object-cover object-[50%_25%] transition-transform duration-500 group-hover:scale-105"
                       />
                     </button>
                   ))}
@@ -645,17 +653,17 @@ export function ScrollableMemoryGallery({
                 <div className="flex flex-wrap sm:flex-nowrap items-start justify-center gap-4">
                   <button
                     type="button"
-                    onClick={() => setSelectedPhoto(m4)}
-                    aria-label={`Enlarge photo ${m4.caption}`}
+                    onClick={() => setSelectedPhoto(m10)}
+                    aria-label={`Enlarge photo ${m10.caption}`}
                     className="relative w-[138px] shrink-0 rounded-[3px] bg-white p-2 pb-5 shadow-[0_10px_24px_rgba(40,30,22,0.16)] border border-[#EAE2D4] -rotate-3 transition-transform duration-300 hover:rotate-0 hover:scale-105 cursor-pointer"
                   >
                     <div className="relative aspect-square w-full overflow-hidden bg-[#EFE8DC]">
                       <Image
-                        src={m4.src}
-                        alt={m4.caption}
+                        src={m10.src}
+                        alt={m10.caption}
                         fill
                         sizes="130px"
-                        className="object-cover"
+                        className="object-cover object-[50%_25%]"
                       />
                     </div>
                   </button>
@@ -778,33 +786,33 @@ export function ScrollableMemoryGallery({
               <div className="relative flex items-end -mb-5 z-10">
                 <button
                   type="button"
-                  onClick={() => setSelectedPhoto(m2)}
-                  aria-label={`Enlarge photo ${m2.caption}`}
+                  onClick={() => setSelectedPhoto(m5)}
+                  aria-label={`Enlarge photo ${m5.caption}`}
                   className="s3-print-left relative w-[108px] rounded-[3px] bg-white p-1.5 pb-4 shadow-lg cursor-pointer hover:z-30 will-change-transform"
                 >
                   <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#ECE5D9]">
                     <Image
-                      src={m2.src}
-                      alt={m2.caption}
+                      src={m5.src}
+                      alt={m5.caption}
                       fill
                       sizes="108px"
-                      className="object-cover"
+                      className="object-cover object-[50%_20%]"
                     />
                   </div>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSelectedPhoto(m4)}
-                  aria-label={`Enlarge photo ${m4.caption}`}
+                  onClick={() => setSelectedPhoto(m8)}
+                  aria-label={`Enlarge photo ${m8.caption}`}
                   className="s3-print-right relative w-[114px] -ml-5 rounded-[3px] bg-white p-1.5 pb-4 shadow-xl cursor-pointer hover:z-30 will-change-transform"
                 >
                   <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#ECE5D9]">
                     <Image
-                      src={m4.src}
-                      alt={m4.caption}
+                      src={m8.src}
+                      alt={m8.caption}
                       fill
                       sizes="114px"
-                      className="object-cover"
+                      className="object-cover object-[50%_25%]"
                     />
                   </div>
                 </button>
@@ -862,21 +870,21 @@ export function ScrollableMemoryGallery({
               <button
                 data-m-reveal
                 type="button"
-                onClick={() => setSelectedPhoto(m1)}
-                aria-label={`Enlarge photo ${m1.caption}`}
+                onClick={() => setSelectedPhoto(m3)}
+                aria-label={`Enlarge photo ${m3.caption}`}
                 className="s4-photo-left group relative w-full max-w-[290px] rounded-[4px] bg-white p-2.5 pb-6 shadow-[0_20px_48px_rgba(0,0,0,0.55)] cursor-pointer will-change-transform"
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EFE7D9]">
                   <Image
-                    src={m1.src}
-                    alt={m1.caption}
+                    src={m3.src}
+                    alt={m3.caption}
                     fill
                     sizes="290px"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="object-cover object-[50%_20%] transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
                 <span className="mt-2.5 block text-center font-serif italic text-[0.9rem] text-[#5B4F43]">
-                  {m1.caption}
+                  {m3.caption}
                 </span>
               </button>
 
@@ -943,21 +951,21 @@ export function ScrollableMemoryGallery({
                 <button
                   data-m-reveal
                   type="button"
-                  onClick={() => setSelectedPhoto(m3)}
-                  aria-label={`Enlarge photo ${m3.caption}`}
+                  onClick={() => setSelectedPhoto(m7)}
+                  aria-label={`Enlarge photo ${m7.caption}`}
                   className="s4-photo-right group relative w-[195px] shrink-0 rounded-[4px] bg-white p-2 pb-5 shadow-[0_18px_40px_rgba(0,0,0,0.55)] cursor-pointer will-change-transform"
                 >
                   <div className="relative aspect-square w-full overflow-hidden bg-[#EFE7D9]">
                     <Image
-                      src={m3.src}
-                      alt={m3.caption}
+                      src={m7.src}
+                      alt={m7.caption}
                       fill
                       sizes="195px"
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-105"
                     />
                   </div>
                   <span className="mt-2 block text-center font-serif italic text-[0.84rem] text-[#5D5144]">
-                    {m3.caption}
+                    {m7.caption}
                   </span>
                 </button>
               </div>
@@ -1058,7 +1066,7 @@ export function ScrollableMemoryGallery({
               className="s5-photostrip relative lg:-ml-8 z-20 w-[205px] sm:w-[225px] rounded-[4px] bg-white p-3 pb-7 shadow-[0_26px_64px_rgba(0,0,0,0.68)] will-change-transform"
             >
               <div className="space-y-2.5">
-                {memories.map((photo) => (
+                {photostripPhotos.map((photo) => (
                   <button
                     key={photo.id}
                     type="button"
@@ -1071,7 +1079,7 @@ export function ScrollableMemoryGallery({
                       alt={photo.caption}
                       fill
                       sizes="205px"
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-105"
                     />
                   </button>
                 ))}
