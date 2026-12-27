@@ -77,7 +77,7 @@ export function KeepsakeDrawer({
         <div className="flex items-center justify-between px-2 pb-2 pt-0.5 text-white/90">
           <div className="flex items-center gap-1.5 text-[12px] font-medium">
             <HeartIcon className="w-3.5 h-3.5 text-[#F2B5C0]" />
-            <span>Yazid {GIFT_CONFIG.year}</span>
+            <span>For {GIFT_CONFIG.affectionateName} · {GIFT_CONFIG.year}</span>
           </div>
           <button
             type="button"
@@ -139,7 +139,7 @@ export function KeepsakeDrawer({
                 </div>
                 <p className="text-[11px] text-[#7A6F62]">
                   {isVoiceNotePlaying
-                    ? "playing a soft melody for you..."
+                    ? "Playing a soft melody for you..."
                     : keepsake.voiceNoteSubtitle}
                 </p>
 
@@ -202,7 +202,7 @@ export function KeepsakeDrawer({
               {keepsake.bouquetCaption}
             </p>
             <span className="mt-2 inline-block rounded-full bg-white/10 px-3 py-0.5 text-[11px] font-medium text-[#F5CCD5] transition-colors group-hover:bg-white/18">
-              Tap to bloom
+              Send flowers
             </span>
           </button>
 

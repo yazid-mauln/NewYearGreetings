@@ -12,10 +12,10 @@ import {
 } from "../lib/sound-engine";
 import { ArrowLeftIcon, CloseIcon, HeartIcon } from "./icons";
 import { InteractiveButton } from "./InteractiveButton";
-import { LazyPingu3DViewer } from "./Pingu3DClient";
 
 interface ScrapbookChapterProps {
-  onBack: () => void;
+  onBack?: () => void;
+  fullViewport?: boolean;
 }
 
 interface FlipState {
@@ -220,7 +220,10 @@ function PuzzleHeartSvg({ popped }: { popped: boolean }) {
   );
 }
 
-export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
+export function ScrapbookChapter({
+  onBack,
+  fullViewport = false,
+}: ScrapbookChapterProps) {
   const { scrapbook, memories, recipientName, senderShortName, year } =
     GIFT_CONFIG;
   const pages = scrapbook.pages;
@@ -407,41 +410,32 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
             </div>
           </div>
 
-          {/* Interactive 3D Pingu #3 sitting on a pinned cream paper mat */}
-          <div className="relative mx-auto w-full max-w-[300px] rounded-[16px] bg-[#FAF4E8]/88 border border-[#E7D8BE] px-2 pt-1 pb-2 shadow-[0_8px_18px_rgba(68,40,18,0.16)]">
+          {/* Pinned couple keepsake mat on Page 1 Left (keeps only floating pingu2 across the site) */}
+          <button
+            type="button"
+            disabled={isLeafClone}
+            onClick={() => p1Photo && setSelectedPhoto(p1Photo)}
+            aria-label="Enlarge couple keepsake photograph"
+            className="group relative mx-auto w-full max-w-[340px] rounded-[12px] bg-[#FAF4E8] border border-[#E7D8BE] p-3 pb-4 shadow-[0_10px_22px_rgba(68,40,18,0.18)] -rotate-2 transition-transform duration-300 hover:rotate-0 cursor-pointer"
+          >
             <span
               aria-hidden="true"
               className="washi-tape absolute -top-2.5 left-1/2 -translate-x-1/2 h-4 w-16 rounded-[1px]"
             />
-            {isLeafClone ? (
-              <div className="h-[225px] flex flex-col items-center justify-center text-center">
-                <p className="font-script text-[1.7rem] text-[#5A3222]">
-                  For {recipientName} · {year}
-                </p>
-              </div>
-            ) : (
-              <LazyPingu3DViewer
-                modelPath="/models/pingu3.fbx"
-                fbxTextures={{
-                  map: "/textures/pingu_col.png",
-                  normalMap: "/textures/Clay_001_normal.jpg",
-                  roughnessMap: "/textures/Clay_001_roughness.jpg",
-                }}
-                voiceVariant="pinga"
-                showBubbleOnlyOnTap
-                speechQuotes={[
-                  "Noot noot! Made with love for Helena!",
-                  "Flip the pages to see our handmade notes & photos!",
-                  "Happy New Year 2027, My Jinjiiii !",
-                ]}
-                heightClassName="h-[225px]"
-                maxWidthClassName="max-w-[270px]"
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[4px] bg-[#F2ECE1]">
+              <Image
+                src={assetPath("/images/scraptbook/41.jpeg")}
+                alt="Helena and Papoi keepsake photo"
+                fill
+                loading="eager"
+                sizes="340px"
+                className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-[1.03]"
               />
-            )}
-          </div>
+            </div>
+          </button>
 
           <div className="flex items-center justify-between pt-2 border-t border-[#7B4F2C]/25 text-[12px] font-medium text-[#4D301A]">
-            <span>{p1Photo?.caption ?? page.locationLabel}</span>
+            <span>{recipientName} · {year}</span>
             <span>Pg. 1</span>
           </div>
         </div>
@@ -580,9 +574,9 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
               <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 pr-1">
                 {[
                   { color: "#D82C65", label: "You" },
-                  { color: "#F86279", label: "You" },
-                  { color: "#8C485B", label: "You" },
-                  { color: "#7D1829", label: "You" },
+                  { color: "#F86279", label: "helena" },
+                  { color: "#8C485B", label: "nji" },
+                  { color: "#7D1829", label: "my jinji" },
                 ].map((swatch, idx) => (
                   <div key={idx} className="flex items-center gap-2">
                     <span
@@ -615,22 +609,19 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
             type="button"
             disabled={isLeafClone}
             onClick={() => setSelectedPhoto(p4Photo)}
-            aria-label={`Enlarge photo ${p4Photo.caption}`}
-            className="group relative w-full max-w-[270px] mx-auto rounded-[5px] bg-[#FFFDF8] p-2 pb-3 shadow-[0_8px_18px_rgba(56,30,16,0.24)] border-2 border-[#C82838] -rotate-1 transition-transform duration-300 hover:rotate-0 text-left cursor-pointer"
+            aria-label="Enlarge keepsake photograph"
+            className="group relative w-full max-w-[300px] mx-auto rounded-[5px] bg-[#FFFDF8] p-2 shadow-[0_8px_18px_rgba(56,30,16,0.24)] border-2 border-[#C82838] -rotate-1 transition-transform duration-300 hover:rotate-0 text-left cursor-pointer"
           >
             <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F2ECE1]">
               <Image
                 src={p4Photo.src}
-                alt={p4Photo.caption}
+                alt="Helena and Papoi memory"
                 fill
                 loading="eager"
                 sizes="300px"
                 className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-[1.03]"
               />
             </div>
-            <p className="mt-1.5 text-center font-script text-[1.12rem] leading-none text-[#4A251B]">
-              {p4Photo.caption}
-            </p>
           </button>
         ) : null}
 
@@ -743,8 +734,8 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
               type="button"
               disabled={isLeafClone}
               onClick={() => setSelectedPhoto(p1Photo)}
-              aria-label={`Enlarge photo ${p1Photo.caption}`}
-              className="group relative w-full max-w-[330px] mx-auto rounded-[5px] bg-[#FFFDF8] p-2.5 pb-4 shadow-[0_10px_22px_rgba(58,32,16,0.24)] border border-[#E8DEC8] rotate-1 transition-transform duration-300 hover:rotate-0 text-left cursor-pointer"
+              aria-label="Enlarge couple photograph"
+              className="group relative w-full max-w-[360px] mx-auto rounded-[5px] bg-[#FFFDF8] p-2.5 shadow-[0_10px_22px_rgba(58,32,16,0.24)] border border-[#E8DEC8] rotate-1 transition-transform duration-300 hover:rotate-0 text-left cursor-pointer"
             >
               <span
                 aria-hidden="true"
@@ -753,16 +744,13 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2ECE1]">
                 <Image
                   src={p1Photo.src}
-                  alt={p1Photo.caption}
+                  alt="Helena and Papoi memory"
                   fill
                   loading="eager"
-                  sizes="330px"
+                  sizes="360px"
                   className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-[1.03]"
                 />
               </div>
-              <p className="mt-2 text-center font-script text-[1.18rem] leading-none text-[#4A2C1D]">
-                {p1Photo.caption}
-              </p>
             </button>
           ) : null}
 
@@ -820,8 +808,8 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
                 type="button"
                 disabled={isLeafClone}
                 onClick={() => setSelectedPhoto(p2Photo)}
-                aria-label={`Enlarge photo ${p2Photo.caption}`}
-                className="group relative rounded-[5px] bg-[#FFFDF8] p-2 pb-3.5 shadow-[0_8px_18px_rgba(58,32,16,0.22)] border border-[#EAE0CF] -rotate-2 transition-transform duration-300 hover:rotate-0 text-left cursor-pointer"
+                aria-label="Enlarge couple photograph"
+                className="group relative rounded-[5px] bg-[#FFFDF8] p-2 shadow-[0_8px_18px_rgba(58,32,16,0.22)] border border-[#EAE0CF] -rotate-2 transition-transform duration-300 hover:rotate-0 text-left cursor-pointer"
               >
                 <span
                   aria-hidden="true"
@@ -830,16 +818,13 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2ECE1]">
                   <Image
                     src={p2Photo.src}
-                    alt={p2Photo.caption}
+                    alt="Helena and Papoi memory"
                     fill
                     loading="eager"
-                    sizes="220px"
+                    sizes="240px"
                     className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-[1.04]"
                   />
                 </div>
-                <p className="mt-1.5 text-center font-script text-[1rem] leading-none text-[#4A2C1D]">
-                  {p2Photo.caption}
-                </p>
               </button>
             ) : null}
 
@@ -859,10 +844,10 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
                 <div className="relative aspect-[4/3] overflow-hidden rounded-[5px] bg-[#1D1B1A] ring-2 ring-[#3B3632]">
                   <Image
                     src={p2CamPhoto.src}
-                    alt={p2CamPhoto.caption}
+                    alt="Helena and Papoi snapshot"
                     fill
                     loading="eager"
-                    sizes="180px"
+                    sizes="200px"
                     className={`object-cover object-[50%_25%] transition-opacity duration-200 ${
                       digicamFlash ? "opacity-35" : "opacity-95"
                     }`}
@@ -871,9 +856,6 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
                     01.01.{year}
                   </span>
                 </div>
-                <p className="mt-1.5 text-center font-script text-[0.98rem] leading-none text-[#3C332B]">
-                  {p2CamPhoto.caption}
-                </p>
               </button>
             ) : null}
           </div>
@@ -897,7 +879,7 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
     if (pageIdx === 2) {
       return (
         <div className="kraft-paper h-full px-6 sm:px-8 md:pl-12 py-6 flex flex-col justify-between gap-3">
-          {/* Dual real polaroids with pink washi tape */}
+          {/* Dual real polaroids with pink washi tape (clean, no captions underneath) */}
           <div className="grid grid-cols-2 gap-3.5 pt-1">
             {[p3PhotoA, p3PhotoB].filter(Boolean).map((photo, idx) => (
               <button
@@ -905,8 +887,8 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
                 type="button"
                 disabled={isLeafClone}
                 onClick={() => setSelectedPhoto(photo)}
-                aria-label={`Enlarge photo ${photo.caption}`}
-                className={`group relative rounded-[4px] bg-[#FFFDF8] p-2 pb-4 shadow-[0_8px_18px_rgba(58,32,16,0.24)] border border-[#EAE2D3] transition-transform duration-300 hover:rotate-0 text-left cursor-pointer ${
+                aria-label="Enlarge couple photograph"
+                className={`group relative rounded-[4px] bg-[#FFFDF8] p-2 shadow-[0_8px_18px_rgba(58,32,16,0.24)] border border-[#EAE2D3] transition-transform duration-300 hover:rotate-0 text-left cursor-pointer ${
                   idx === 0 ? "-rotate-2" : "rotate-2"
                 }`}
               >
@@ -917,16 +899,13 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
                 <div className="relative aspect-square w-full overflow-hidden bg-[#F2ECE1]">
                   <Image
                     src={photo.src}
-                    alt={photo.caption}
+                    alt="Helena and Papoi memory"
                     fill
                     loading="eager"
-                    sizes="180px"
+                    sizes="200px"
                     className="object-cover object-[50%_20%] transition-transform duration-500 group-hover:scale-[1.04]"
                   />
                 </div>
-                <p className="mt-1.5 text-center font-script text-[1rem] leading-tight text-[#4A2C1D]">
-                  {photo.caption}
-                </p>
               </button>
             ))}
           </div>
@@ -966,7 +945,7 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
           <div className="flex items-center justify-between text-[#C92334]">
             <HeartIcon className="w-3.5 h-3.5" />
             <span className="font-script text-[1.15rem] text-[#8E2A3B]">
-              For my dearest {recipientName}
+              For my dearest {GIFT_CONFIG.nickname}
             </span>
             <HeartIcon className="w-3.5 h-3.5" />
           </div>
@@ -1037,47 +1016,76 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
   const rightStackThickness = Math.max(2, (totalPages - 1 - currentPage) * 4);
 
   return (
-    <div className="animate-gentle-reveal w-full">
-      {/* Clean Top Bar */}
-      <div className="flex items-center justify-between gap-4 mb-7">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-2 rounded-full border border-[#E5C7CE] bg-[#FFF9F6] px-4 py-2 text-[13px] font-medium text-[#5A2D39] transition-colors hover:bg-[#F8E4E9] cursor-pointer"
-        >
-          <ArrowLeftIcon className="w-3.5 h-3.5" />
-          <span>Back to gifts</span>
-        </button>
-        <span className="font-script text-[1.25rem] text-[#8F4356]">
-          Handmade Scrapbook {year} · {displayPageNum} / {totalPages}
-        </span>
-      </div>
+    <div
+      id="scrapbook-section"
+      className={
+        fullViewport
+          ? "relative w-full min-h-[100svh] md:h-[100svh] flex flex-col justify-between bg-[#2B060D] px-2.5 sm:px-4 md:px-5 pt-14 sm:pt-16 pb-16 sm:pb-4 overflow-hidden"
+          : "animate-gentle-reveal w-full"
+      }
+    >
+      {/* Top Bar */}
+      {fullViewport ? (
+        <div className="flex items-center justify-between gap-4 px-2 pb-2 text-[#FFF4F6] shrink-0">
+          <h2 className="font-script text-[1.75rem] sm:text-[2.05rem] leading-none">
+            2027 Handmade Scrapbook
+          </h2>
+          <span className="font-script text-[1.25rem] text-[#F9CFD8]">
+            Page {displayPageNum} of {totalPages}
+          </span>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center justify-between gap-4 mb-7">
+            {onBack ? (
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex items-center gap-2 rounded-full border border-[#E5C7CE] bg-[#FFF9F6] px-4 py-2 text-[13px] font-medium text-[#5A2D39] transition-colors hover:bg-[#F8E4E9] cursor-pointer"
+              >
+                <ArrowLeftIcon className="w-3.5 h-3.5" />
+                <span>Back to gifts</span>
+              </button>
+            ) : (
+              <span />
+            )}
+            <span className="font-script text-[1.25rem] text-[#8F4356]">
+              Handmade Scrapbook {year} · {displayPageNum} / {totalPages}
+            </span>
+          </div>
 
-      {/* Intro Heading */}
-      <header className="text-center max-w-[540px] mx-auto mb-7">
-        <p className="font-script text-[1.5rem] leading-none text-[#9B4257]">
-          Every page cut &amp; taped for you
-        </p>
-        <h1 className="mt-2 font-serif text-[clamp(2.35rem,5vw,3.4rem)] font-normal leading-[1.06] tracking-[-0.02em] text-[#351F26]">
-          2027 Scrapbook
-        </h1>
-        <p className="mt-2 text-[15px] leading-relaxed text-[#6B5058]">
-          {scrapbook.intro}
-        </p>
-      </header>
+          <header className="text-center max-w-[540px] mx-auto mb-7">
+            <p className="font-script text-[1.5rem] leading-none text-[#9B4257]">
+              Every page cut &amp; taped for you
+            </p>
+            <h1 className="mt-2 font-serif text-[clamp(2.35rem,5vw,3.4rem)] font-normal leading-[1.06] tracking-[-0.02em] text-[#351F26]">
+              2027 Scrapbook
+            </h1>
+            <p className="mt-2 text-[15px] leading-relaxed text-[#6B5058]">
+              {scrapbook.intro}
+            </p>
+          </header>
+        </>
+      )}
 
       {/* =====================================================================
-          KRAFT-PAPER GOLD-SPIRAL 4-PAGE 3D ANIMATED SCRAPBOOK
+          KRAFT-PAPER GOLD-SPIRAL 4-PAGE 3D ANIMATED SCRAPBOOK (100% BROWSER WIDTH & HEIGHT)
          ===================================================================== */}
       <div
         onTouchStart={handleBookTouchStart}
         onTouchEnd={handleBookTouchEnd}
-        className="relative mx-auto w-full max-w-[1020px]"
+        className={
+          fullViewport
+            ? "relative w-full flex-1 min-h-0 flex flex-col justify-between"
+            : "relative mx-auto w-full max-w-[1020px]"
+        }
       >
-        {/* Warm thick kraft-board outer book shell (strict rigid dimensions) */}
+        {/* Warm thick kraft-board outer book shell */}
         <div
           id="scrapbook-hardcover-shell"
-          className="relative rounded-[18px] bg-[#9E6E47] p-2.5 sm:p-3.5 md:px-5 md:py-3.5 shadow-[0_28px_68px_rgba(72,44,24,0.28)] border border-[#7E5433]"
+          className={`relative rounded-[18px] bg-[#9E6E47] p-2.5 sm:p-3.5 md:px-5 md:py-3.5 shadow-[0_28px_68px_rgba(18,2,6,0.5)] border border-[#7E5433] ${
+            fullViewport ? "flex-1 min-h-0 flex flex-col" : ""
+          }`}
         >
           {/* Dynamic physical kraft paper stack edges on left & right (desktop) */}
           <div
@@ -1093,10 +1101,16 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
 
           {/* DESKTOP 2-PAGE OPEN SPIRAL BOOK WITH REAL 3D PAGE-TURN LEAF */}
           <div
-            className="hidden md:block relative rounded-[12px] bg-[#D3A67F] border border-[#8E5F3B] shadow-[inset_0_0_0_1px_rgba(255,244,230,0.3)]"
+            className={`hidden md:block relative rounded-[12px] bg-[#D3A67F] border border-[#8E5F3B] shadow-[inset_0_0_0_1px_rgba(255,244,230,0.3)] ${
+              fullViewport ? "flex-1 min-h-0 h-full" : ""
+            }`}
             style={{ perspective: "2200px" }}
           >
-            <div className="grid grid-cols-2 h-[620px] relative">
+            <div
+              className={`grid grid-cols-2 relative ${
+                fullViewport ? "h-full min-h-[540px]" : "h-[620px]"
+              }`}
+            >
               {/* Underlying Left Kraft Page */}
               <div className="relative h-full border-r border-[#8E5F3B]/55 rounded-l-[11px] overflow-hidden">
                 {renderLeftPage(baseLeftIdx)}
@@ -1219,12 +1233,24 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
         {/* ===================================================================
             BOOK NAVIGATION BAR DIRECTLY BELOW THE BOOK
            =================================================================== */}
-        <div className="mt-7 flex flex-col sm:flex-row items-center justify-between gap-4 px-1">
+        <div
+          className={`flex flex-wrap items-center gap-3 px-2 shrink-0 ${
+            fullViewport
+              ? "mt-3 justify-center"
+              : "mt-7 flex-col sm:flex-row justify-between"
+          }`}
+        >
           <button
             type="button"
             onClick={handlePrev}
             disabled={currentPage === 0 || flipState !== null}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-[#E4C5CC] bg-[#FFF9F6] px-5 py-2.5 text-[14px] font-medium text-[#542834] shadow-xs transition-all hover:bg-[#F8E4E9] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className={`${
+              fullViewport ? "w-auto" : "w-full sm:w-auto"
+            } inline-flex items-center justify-center gap-2 rounded-full border px-5 py-2 text-[13.5px] font-medium shadow-xs transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+              fullViewport
+                ? "border-white/25 bg-white/12 text-[#FFF8F6] hover:bg-white/22"
+                : "border-[#E4C5CC] bg-[#FFF9F6] text-[#542834] hover:bg-[#F8E4E9]"
+            }`}
           >
             <ArrowLeftIcon className="w-3.5 h-3.5" />
             <span>Previous page</span>
@@ -1249,8 +1275,12 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
                   onClick={() => turnToPage(idx)}
                   className={`h-9 min-w-[38px] rounded-full px-3 text-[13px] font-medium transition-all cursor-pointer ${
                     isActive
-                      ? "bg-[#6B2737] text-[#FFF9F6] shadow-[0_6px_16px_rgba(107,39,55,0.28)]"
-                      : "bg-[#FFF9F6] text-[#6A4A53] border border-[#E6C9D0] hover:bg-[#F8E4E9]"
+                      ? fullViewport
+                        ? "bg-[#FFFDF9] text-[#7A0B1C] shadow-md"
+                        : "bg-[#6B2737] text-[#FFF9F6] shadow-[0_6px_16px_rgba(107,39,55,0.28)]"
+                      : fullViewport
+                        ? "bg-white/12 text-[#FFEFF2] border border-white/20 hover:bg-white/22"
+                        : "bg-[#FFF9F6] text-[#6A4A53] border border-[#E6C9D0] hover:bg-[#F8E4E9]"
                   }`}
                 >
                   {idx + 1}
@@ -1263,66 +1293,68 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
             type="button"
             onClick={handleNext}
             disabled={currentPage === totalPages - 1 || flipState !== null}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#6B2737] px-5 py-2.5 text-[14px] font-medium text-[#FFF9F6] shadow-[0_10px_24px_rgba(107,39,55,0.24)] transition-all hover:bg-[#4E1A27] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className={`${
+              fullViewport ? "w-auto" : "w-full sm:w-auto"
+            } inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-[13.5px] font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+              fullViewport
+                ? "bg-[#FFFDF9] text-[#7A0B1C] shadow-md hover:bg-[#FDECEF]"
+                : "bg-[#6B2737] text-[#FFF9F6] shadow-[0_10px_24px_rgba(107,39,55,0.24)] hover:bg-[#4E1A27]"
+            }`}
           >
             <span>Next page</span>
             <ArrowLeftIcon className="w-3.5 h-3.5 rotate-180" />
           </button>
         </div>
 
-        <p
-          aria-live="polite"
-          className="mt-3 text-center text-[13px] text-[#6E6153]"
-        >
-          {activePageMeta.pageLabel} · {activePageMeta.title}
-        </p>
+        {!fullViewport ? (
+          <p
+            aria-live="polite"
+            className="mt-3 text-center text-[13px] text-[#6E6153]"
+          >
+            {activePageMeta.pageLabel} · {activePageMeta.title}
+          </p>
+        ) : null}
       </div>
 
-      {/* Bottom Back CTA */}
-      <div className="mt-10 flex justify-center">
-        <InteractiveButton variant="outline" onClick={onBack}>
-          <ArrowLeftIcon className="w-3.5 h-3.5" />
-          <span>Back to Other Gifts</span>
-        </InteractiveButton>
-      </div>
+      {/* Bottom Back CTA (standalone mode only) */}
+      {!fullViewport && onBack ? (
+        <div className="mt-10 flex justify-center">
+          <InteractiveButton variant="outline" onClick={onBack}>
+            <ArrowLeftIcon className="w-3.5 h-3.5" />
+            <span>Back to Other Gifts</span>
+          </InteractiveButton>
+        </div>
+      ) : null}
 
-      {/* Photo Lightbox Modal */}
+      {/* Clean Captionless Photo Lightbox Modal */}
       {selectedPhoto ? (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Memory photo: ${selectedPhoto.caption}`}
+          aria-label="Memory photograph preview"
           onClick={() => setSelectedPhoto(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-5"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-5"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-[520px] rounded-[10px] bg-[#FFFDF8] p-3.5 pb-6 shadow-2xl border border-[#E6DAC6]"
+            className="relative w-full max-w-[540px] rounded-[8px] bg-[#FFFDF8] p-3 shadow-2xl border border-[#E6DAC6]"
           >
             <button
               type="button"
               onClick={() => setSelectedPhoto(null)}
               aria-label="Close photo"
-              className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-[#2B241E]/80 text-white hover:bg-[#2B241E] transition-colors cursor-pointer"
+              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-[#2B241E]/85 text-white hover:bg-[#2B241E] transition-colors cursor-pointer"
             >
               <CloseIcon className="w-4 h-4" />
             </button>
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#F2ECE1]">
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[4px] bg-[#F2ECE1]">
               <Image
                 src={selectedPhoto.src}
-                alt={selectedPhoto.caption}
+                alt="Helena and Papoi memory"
                 fill
-                sizes="520px"
+                sizes="540px"
                 className="object-cover"
               />
-            </div>
-            <div className="mt-3.5 flex items-baseline justify-between gap-3 px-1">
-              <p className="font-serif text-[1.2rem] text-[#2B241E]">
-                {selectedPhoto.caption}
-              </p>
-              <span className="text-[12px] text-[#6F6254]">
-                {selectedPhoto.dateLabel}
-              </span>
             </div>
           </div>
         </div>

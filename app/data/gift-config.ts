@@ -31,8 +31,18 @@ export interface ScrapbookBookPage {
   locationLabel: string;
 }
 
+export interface TopSongPick {
+  id: string;
+  number: string;
+  title: string;
+  artist: string;
+  note: string;
+}
+
 export interface GiftConfig {
   recipientName: string;
+  nickname: string;
+  affectionateName: string;
   senderName: string;
   senderShortName: string;
   year: string;
@@ -82,6 +92,8 @@ export interface GiftConfig {
   };
   memories: MemoryPhoto[];
   tracks: MixtapeTrack[];
+  helenaTopSongs: TopSongPick[];
+  papoiTopSongs: TopSongPick[];
   keepsake: {
     pillLabel: string;
     miniLetterTitle: string;
@@ -112,8 +124,10 @@ export interface GiftConfig {
  */
 export const GIFT_CONFIG: GiftConfig = {
   recipientName: "Helena",
+  nickname: "Jinji",
+  affectionateName: "My Jinji",
   senderName: "Papoi",
-  senderShortName: "Forever yours",
+  senderShortName: "Always yours, Papoi",
   year: "2027",
   envelope: {
     heading: "For Helena, Happy New Year 2027",
@@ -135,36 +149,36 @@ export const GIFT_CONFIG: GiftConfig = {
   letter: {
     greeting: "My dearest Jinji,",
     paragraphs: [
-      "I want you to know how much you mean to me. Not just because you are my partner, but because you are the person who turns ordinary days into somewhere warm and safe to come home to.",
-      "Thank you for walking with me through 2026, for every quiet laugh, every late-night talk, your patience, and the simple way you make my heart feel at ease just by being near.",
-      "I know not every day in 2027 will be easy. Still, I want you to remember one thing: on the brightest mornings and on the heaviest days, I am still the same person choosing you every time.",
-      "Happy New Year 2027, my love. May this year be gentle with your heart, and may we gather even more memories worth keeping together.",
+      "Before 2026 ends, I want you to hear this plainly: you are my favorite place to come home to. Not because life is always easy, but because every ordinary day feels softer the second you walk into it.",
+      "Thank you for every photo we laughed through this year, every midnight talk when we should have been asleep, and the patient way you hold my hand when my mind is loud.",
+      "I do not know everything 2027 will bring us. I only know who I want beside me for all of it—on the slow mornings, the crowded nights, and the quiet days in between.",
+      "Happy New Year 2027, my Jinji. I hope this year is gentle with your heart, and I hope you always feel how deeply you are loved.",
     ],
-    closing: "With all my love,",
+    closing: "Always yours,",
     signature: "Papoi 💝",
   },
   flowers: {
-    title: "Flowers for you",
-    subtitle: "A bouquet that will never fade all through 2027.",
+    title: "Flowers for My Jinji",
+    subtitle: "Six quiet wishes I tied up for your 2027.",
     notes: [
-      "No matter how heavy my day gets, you always find a way to make me smile again.",
-      "Every small moment we shared in 2026 is still my favorite memory.",
-      "Just having you beside me makes everything feel quieter and lighter.",
-      "You make me feel like the luckiest person in the world every time I look at you.",
-      "Thank you for staying, understanding, and always choosing us.",
-      "May all your quiet wishes in 2027 bloom as brightly as these flowers.",
+      "Whenever a day feels heavy, I hope my arms still feel like the easiest place to rest.",
+      "Every small moment we shared in 2026 is still the part of my year I hold closest.",
+      "Just sitting next to you makes the whole room feel calmer.",
+      "Every time you look up and smile, I still cannot believe how lucky I got.",
+      "Thank you for staying patient with me and choosing us on the quiet days too.",
+      "May 2027 give you back every bit of warmth you give to me.",
     ],
   },
   mixtape: {
     dedication: "Our New Year 2027 Mixtape",
-    title: "Songs for you",
-    cassetteLabel: "Songs for 2027",
-    sideLabel: "SIDE A · 2027",
+    title: "Songs for My Jinji",
+    cassetteLabel: "For My Jinji · 2027",
+    sideLabel: "SIDE A · JINJI'S TOP 3",
     linerNoteLabel: "Liner note",
-    linerNoteGreeting: "Hi Helena,",
+    linerNoteGreeting: "My dearest Jinji,",
     linerNoteParagraphs: [
-      "Every time Lucky by Crying City comes on, it reminds me of how lucky I am to walk into another year with you by my side.",
-      "Side A holds all our laughter from 2026. Side B is for every plan, quiet drive, and new song waiting for us across 2027. Press play whenever you miss me.",
+      "Every time Lucky by Crying City plays, I think of your laugh and how glad I am that you are mine, Jinji.",
+      "Side A holds your top three songs for us. Side B holds the three songs I picked just for you. Press play whenever we are apart.",
     ],
     linerNoteClosing: "Happy New Year 2027,",
     finishButtonLabel: "Open 2027 Wishes",
@@ -237,210 +251,210 @@ export const GIFT_CONFIG: GiftConfig = {
   memories: [
     {
       id: "mem-1",
-      src: assetPath("/images/memories/memory-1.jpg"),
+      src: assetPath("/images/scraptbook/1.jpeg"),
       caption: "Retro booth warm smiles",
       dateLabel: "2026 · 01",
       placeholder: false,
     },
     {
       id: "mem-2",
-      src: assetPath("/images/memories/memory-2.jpg"),
+      src: assetPath("/images/scraptbook/2.jpeg"),
       caption: "My favorite quiet moment",
       dateLabel: "2026 · 02",
       placeholder: false,
     },
     {
       id: "mem-3",
-      src: assetPath("/images/memories/memory-3.jpg"),
+      src: assetPath("/images/scraptbook/3.jpeg"),
       caption: "Chasing fresh air together",
       dateLabel: "2026 · 03",
       placeholder: false,
     },
     {
       id: "mem-4",
-      src: assetPath("/images/memories/memory-4.jpg"),
+      src: assetPath("/images/scraptbook/4.jpeg"),
       caption: "Home is right beside you",
       dateLabel: "2026 · 04",
       placeholder: false,
     },
     {
       id: "mem-5",
-      src: assetPath("/images/memories/memory-5.jpg"),
+      src: assetPath("/images/scraptbook/5.jpeg"),
       caption: "Our favorite vinyl booth hug",
       dateLabel: "2026 · 05",
       placeholder: false,
     },
     {
       id: "mem-6",
-      src: assetPath("/images/memories/memory-6.jpg"),
+      src: assetPath("/images/scraptbook/6.jpeg"),
       caption: "Late night talks & laughter",
       dateLabel: "2026 · 06",
       placeholder: false,
     },
     {
       id: "mem-7",
-      src: assetPath("/images/memories/memory-7.jpg"),
+      src: assetPath("/images/scraptbook/7.jpeg"),
       caption: "Movie night grins",
       dateLabel: "2026 · 07",
       placeholder: false,
     },
     {
       id: "mem-8",
-      src: assetPath("/images/memories/memory-8.jpg"),
+      src: assetPath("/images/scraptbook/8.jpeg"),
       caption: "Always making me smile",
       dateLabel: "2026 · 08",
       placeholder: false,
     },
     {
       id: "mem-9",
-      src: assetPath("/images/memories/memory-9.jpg"),
+      src: assetPath("/images/scraptbook/9.jpeg"),
       caption: "Us & our little Pingu",
       dateLabel: "2026 · 09",
       placeholder: false,
     },
     {
       id: "mem-10",
-      src: assetPath("/images/memories/memory-10.jpg"),
+      src: assetPath("/images/scraptbook/10.jpeg"),
       caption: "Welcoming 2027 in your arms",
       dateLabel: "2027 · 01",
       placeholder: false,
     },
     {
       id: "mem-11",
-      src: assetPath("/images/memories/memory-11.jpg"),
+      src: assetPath("/images/scraptbook/11.jpeg"),
       caption: "Cozy afternoon corner",
       dateLabel: "2026 · 10",
       placeholder: false,
     },
     {
       id: "mem-12",
-      src: assetPath("/images/memories/memory-12.jpg"),
+      src: assetPath("/images/scraptbook/12.jpeg"),
       caption: "Wandering side by side",
       dateLabel: "2026 · 11",
       placeholder: false,
     },
     {
       id: "mem-13",
-      src: assetPath("/images/memories/memory-13.jpg"),
+      src: assetPath("/images/scraptbook/13.jpeg"),
       caption: "Your sweetest smile",
       dateLabel: "2026 · 12",
       placeholder: false,
     },
     {
       id: "mem-14",
-      src: assetPath("/images/memories/memory-14.jpg"),
+      src: assetPath("/images/scraptbook/14.jpeg"),
       caption: "Helena & penguin friends",
       dateLabel: "2026 · 13",
       placeholder: false,
     },
     {
       id: "mem-15",
-      src: assetPath("/images/memories/memory-15.jpg"),
+      src: assetPath("/images/scraptbook/15.jpeg"),
       caption: "Every quiet promise",
       dateLabel: "2026 · 14",
       placeholder: false,
     },
     {
       id: "mem-16",
-      src: assetPath("/images/memories/memory-16.jpg"),
+      src: assetPath("/images/scraptbook/16.jpeg"),
       caption: "Pingu night out",
       dateLabel: "2026 · 15",
       placeholder: false,
     },
     {
       id: "mem-17",
-      src: assetPath("/images/memories/memory-17.jpg"),
+      src: assetPath("/images/scraptbook/17.jpeg"),
       caption: "Close-up photobooth",
       dateLabel: "2026 · 16",
       placeholder: false,
     },
     {
       id: "mem-18",
-      src: assetPath("/images/memories/memory-18.jpg"),
+      src: assetPath("/images/scraptbook/18.jpeg"),
       caption: "Silly riverside adventure",
       dateLabel: "2026 · 17",
       placeholder: false,
     },
     {
       id: "mem-19",
-      src: assetPath("/images/memories/memory-19.jpg"),
+      src: assetPath("/images/scraptbook/19.jpeg"),
       caption: "Sweet evenings & warm lights",
       dateLabel: "2026 · 18",
       placeholder: false,
     },
     {
       id: "mem-20",
-      src: assetPath("/images/memories/memory-20.jpg"),
+      src: assetPath("/images/scraptbook/20.jpeg"),
       caption: "Golden hour embrace",
       dateLabel: "2026 · 19",
       placeholder: false,
     },
     {
       id: "mem-21",
-      src: assetPath("/images/memories/memory-21.jpg"),
+      src: assetPath("/images/scraptbook/21.jpeg"),
       caption: "Mirror snapshot",
       dateLabel: "2026 · 20",
       placeholder: false,
     },
     {
       id: "mem-22",
-      src: assetPath("/images/memories/memory-22.jpg"),
+      src: assetPath("/images/scraptbook/22.jpeg"),
       caption: "Sunny river trail",
       dateLabel: "2026 · 21",
       placeholder: false,
     },
     {
       id: "mem-23",
-      src: assetPath("/images/memories/memory-23.jpg"),
+      src: assetPath("/images/scraptbook/23.jpeg"),
       caption: "Warm wooden booth",
       dateLabel: "2026 · 22",
       placeholder: false,
     },
     {
       id: "mem-24",
-      src: assetPath("/images/memories/memory-24.jpg"),
+      src: assetPath("/images/scraptbook/24.jpeg"),
       caption: "Blue storefront hug",
       dateLabel: "2026 · 23",
       placeholder: false,
     },
     {
       id: "mem-25",
-      src: assetPath("/images/memories/memory-25.jpg"),
+      src: assetPath("/images/scraptbook/25.jpeg"),
       caption: "Playful pouts together",
       dateLabel: "2026 · 24",
       placeholder: false,
     },
     {
       id: "mem-26",
-      src: assetPath("/images/memories/memory-26.jpg"),
+      src: assetPath("/images/scraptbook/26.jpeg"),
       caption: "Ice cream date",
       dateLabel: "2026 · 25",
       placeholder: false,
     },
     {
       id: "mem-27",
-      src: assetPath("/images/memories/memory-27.jpg"),
+      src: assetPath("/images/scraptbook/27.jpeg"),
       caption: "Warm hug at home",
       dateLabel: "2026 · 26",
       placeholder: false,
     },
     {
       id: "mem-28",
-      src: assetPath("/images/memories/memory-28.jpg"),
+      src: assetPath("/images/scraptbook/28.jpeg"),
       caption: "Our little cafe corner",
       dateLabel: "2026 · 27",
       placeholder: false,
     },
     {
       id: "mem-29",
-      src: assetPath("/images/memories/memory-29.jpg"),
+      src: assetPath("/images/scraptbook/29.jpeg"),
       caption: "Road trip giggles",
       dateLabel: "2026 · 28",
       placeholder: false,
     },
     {
       id: "mem-30",
-      src: assetPath("/images/memories/memory-30.jpg"),
+      src: assetPath("/images/scraptbook/30.jpeg"),
       caption: "Peace & happy 2027",
       dateLabel: "2027 · 01",
       placeholder: false,
@@ -454,7 +468,7 @@ export const GIFT_CONFIG: GiftConfig = {
       artist: "Crying City",
       duration: "04:04",
       youtubeId: "Vk0xo0rvnzs",
-      accentNote: "How lucky I am to have you in my life",
+      accentNote: "Because having you beside me still feels unreal",
     },
     {
       id: "always",
@@ -463,7 +477,7 @@ export const GIFT_CONFIG: GiftConfig = {
       artist: "Daniel Caesar",
       duration: "03:45",
       youtubeId: "p1cEvNn88jM",
-      accentNote: "A quiet promise to stay right beside you through 2027",
+      accentNote: "My quiet promise for 2027 and every year after",
     },
     {
       id: "perfect",
@@ -472,22 +486,68 @@ export const GIFT_CONFIG: GiftConfig = {
       artist: "Ed Sheeran",
       duration: "04:23",
       youtubeId: "2Vv-BfVoq4g",
-      accentNote: "A slow song for welcoming New Year's Eve together",
+      accentNote: "For slow nights and welcoming midnight in your arms",
+    },
+  ],
+  helenaTopSongs: [
+    {
+      id: "helena-lucky",
+      number: "01",
+      title: "Lucky",
+      artist: "Crying City",
+      note: "The song that sounds just like falling for you all over again.",
+    },
+    {
+      id: "helena-so-high-school",
+      number: "02",
+      title: "So High School",
+      artist: "Taylor Swift",
+      note: "That giddy, breathless feeling every time you smile at me.",
+    },
+    {
+      id: "helena-training-wheels",
+      number: "03",
+      title: "Training Wheels",
+      artist: "Melanie Martinez",
+      note: "Soft, close, and wanting to stay right beside you with no holding back.",
+    },
+  ],
+  papoiTopSongs: [
+    {
+      id: "papoi-shes-kinda-hot",
+      number: "04",
+      title: "She's Kinda Hot",
+      artist: "5 Seconds of Summer",
+      note: "Because you still turn my head every single time you walk in.",
+    },
+    {
+      id: "papoi-only-angel",
+      number: "05",
+      title: "Only Angel",
+      artist: "Harry Styles",
+      note: "Sweet and a little irresistible—just how you stole my heart, Jinji.",
+    },
+    {
+      id: "papoi-vibes",
+      number: "06",
+      title: "Vibes",
+      artist: "Chase Atlantic",
+      note: "For late-night drives when it feels like the whole city is just ours.",
     },
   ],
   keepsake: {
-    pillLabel: "There's more here",
-    miniLetterTitle: "A letter for you",
+    pillLabel: "Little keepsakes",
+    miniLetterTitle: "A small note for My Jinji",
     miniLetterBody:
-      "A small soundtrack for moments worth keeping forever, from 2026 into 2027 with you.",
-    miniLetterFrom: "For Helena",
-    voiceNoteTitle: "A note for you",
-    voiceNoteSubtitle: "tap to listen",
+      "Keep this open whenever you miss me. I am still right here, choosing you into 2027.",
+    miniLetterFrom: "From Papoi, for njiii 🩶",
+    voiceNoteTitle: "Our little melody",
+    voiceNoteSubtitle: "Press play to listen",
     voiceNoteAudioSrc: null,
     voiceNoteDurationSec: 18,
-    bouquetTitle: "Your bouquet",
-    bouquetSubtitle: "FROM ME TO YOU",
-    bouquetCaption: "A bouquet that will never fade all through 2027.",
+    bouquetTitle: "Flowers for My Jinji",
+    bouquetSubtitle: "FOR MY JINJI · 2027",
+    bouquetCaption: "Fresh for you today, and still blooming all through 2027.",
   },
   closing: {
     yearBadge: "Happy New Year 2027",

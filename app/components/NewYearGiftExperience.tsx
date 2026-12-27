@@ -3,6 +3,7 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GIFT_CONFIG, type MixtapeTrack } from "../data/gift-config";
 import { assetPath } from "../lib/asset-path";
@@ -500,6 +501,13 @@ export function NewYearGiftExperience() {
         onToggleVoiceNote={handleToggleVoiceNote}
         onTriggerBouquetBloom={handleTriggerBouquetBloom}
       />
+      {/* Discreet Design 2 Switcher Pill (bottom-right) */}
+      <Link
+        href="/v2"
+        className="fixed right-4 sm:right-6 bottom-5 z-30 inline-flex items-center gap-2 rounded-full bg-[#3B1926]/92 px-4 py-2.5 text-[13px] font-medium text-[#FFF7F4] shadow-[0_10px_28px_rgba(32,16,24,0.28)] ring-1 ring-[#F2B5C0]/40 backdrop-blur-sm transition-all duration-200 hover:bg-[#522134] hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B5C0] focus-visible:ring-offset-2"
+      >
+        <span>Design 2 · 60 Photos</span>
+      </Link>
     </div>
   );
 }

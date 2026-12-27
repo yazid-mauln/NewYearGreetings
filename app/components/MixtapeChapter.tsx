@@ -58,24 +58,6 @@ export function MixtapeChapter({ onBack, onFinish }: MixtapeChapterProps) {
           isPlaying={reelsSpinning}
           activeTrackNumber="01"
         />
-
-        <button
-          type="button"
-          onClick={() => setReelsSpinning((prev) => !prev)}
-          className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#E5C7CE] bg-[#FFF9F6] px-4 py-2 text-[13px] font-medium text-[#5A2D39] shadow-xs transition-colors hover:bg-[#F8E4E9] cursor-pointer"
-        >
-          {reelsSpinning ? (
-            <>
-              <PauseIcon className="w-3.5 h-3.5 text-[#7D2B3F]" />
-              <span>Pause cassette reels</span>
-            </>
-          ) : (
-            <>
-              <PlayIcon className="w-3.5 h-3.5 text-[#7D2B3F]" />
-              <span>Spin cassette reels</span>
-            </>
-          )}
-        </button>
       </section>
 
       {/* Balanced 2-Column Editorial Split: Spotify Playlist Embed (Left) + Romantic Liner Note (Right) */}

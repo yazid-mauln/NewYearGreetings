@@ -67,7 +67,7 @@ const GIFT_ITEMS: {
     id: "scrapbook",
     title: "2027 Scrapbook",
     subtitle: "4-page memory book & Pingu",
-    imageSrc: "/images/memories/memory-1.jpg",
+    imageSrc: "/images/scraptbook/1.jpeg",
     frameClass: "bg-[#F3ECE0]",
     imgClass: "object-cover object-[50%_22%]",
   },

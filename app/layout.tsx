@@ -26,23 +26,23 @@ const caveat = Caveat({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://yazid-mauln.github.io/NewYearGreetings/"),
-  title: "Happy New Year 2027 · For Helena",
+  title: "Happy New Year 2027 · My Jinji",
   description:
-    "A New Year 2027 digital keepsake filled with watercolor blooms, interactive 3D Pingu, our Lucky mixtape, and a memory book for Helena.",
+    "A New Year 2027 letter, six wishes, our songs, and 109 of our favorite photos—made for you, Helena (My Jinji).",
   alternates: { canonical: "./" },
   openGraph: {
     type: "website",
     locale: "en_US",
-    siteName: "Helena New Year 2027",
-    title: "Happy New Year 2027 · For Helena",
+    siteName: "For My Jinji · 2027",
+    title: "Happy New Year 2027 · My Jinji",
     description:
-      "Open the floral envelope, listen to our playlist, and flip through our 2027 memory book for Helena.",
+      "Open your 2027 gift, My Jinji—a letter from Papoi, six wishes, our songs, and 109 photos of us.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Happy New Year 2027 · For Helena",
+    title: "Happy New Year 2027 · My Jinji",
     description:
-      "A New Year 2027 digital keepsake with watercolor blooms, interactive 3D Pingu, a Spotify playlist, and a 4-page memory book.",
+      "A New Year 2027 letter from Papoi, six wishes, our songs, and 109 photos of us for Helena (My Jinji).",
   },
 };
 
@@ -51,9 +51,9 @@ const PREPAINT_FLAGS = `document.documentElement.classList.add('js');if(!matchMe
 const JSON_LD = {
   "@context": "https://schema.org",
   "@type": "CreativeWork",
-  name: "Happy New Year 2027 · For Helena",
+  name: "Happy New Year 2027 · My Jinji",
   description:
-    "A New Year 2027 digital keepsake with watercolor blooms, interactive 3D Pingu, a mixtape, and a memory gallery for Helena.",
+    "A New Year 2027 letter, six wishes, our songs, and 109 photos made for Helena (My Jinji).",
   inLanguage: "en",
 };
 

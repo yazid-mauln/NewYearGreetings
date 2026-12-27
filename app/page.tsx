@@ -1,5 +1,6 @@
-import { NewYearGiftExperience } from "./components/NewYearGiftExperience";
+import "./v2/xoxo.css";
+import { XoxoScrapbookV2 } from "./v2/XoxoScrapbookV2";
 
 export default function Home() {
-  return <NewYearGiftExperience />;
+  return <XoxoScrapbookV2 />;
 }
