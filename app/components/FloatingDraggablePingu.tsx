@@ -19,9 +19,9 @@ export interface FloatingDraggablePinguProps {
 
 const FLOAT_QUOTES = [
   "Noot noot!",
-  "Noot noot! Happy 2027!",
-  "Exploring Helena's memories!",
-  "Noot noot! So cute!",
+  "I love u sayangkuu cintakuuu",
+  "Wishing you a 2027 full of laughter and warm hugs, Helena!",
+  "Noot noot! Ure so cute and i love u so much!",
 ];
 
 export function FloatingDraggablePingu({
