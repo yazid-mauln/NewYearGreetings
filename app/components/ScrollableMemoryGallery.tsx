@@ -60,22 +60,29 @@ export function ScrollableMemoryGallery({
 }: ScrollableMemoryGalleryProps) {
   const galleryRef = useRef<HTMLDivElement | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<MemoryPhoto | null>(null);
-  const [cameraPhotoIdx, setCameraPhotoIdx] = useState(2);
+  const [cameraPhotoIdx, setCameraPhotoIdx] = useState(21);
   const [shutterFlash, setShutterFlash] = useState(false);
 
   const { memories, recipientName, year } = GIFT_CONFIG;
-  const m1 = memories[0];
-  const m2 = memories[1];
-  const m3 = memories[2];
-  const m4 = memories[3];
-  const m5 = memories[4] ?? memories[0];
-  const m6 = memories[5] ?? memories[1];
-  const m7 = memories[6] ?? memories[2];
-  const m8 = memories[7] ?? memories[3];
-  const m9 = memories[8] ?? memories[1];
-  const m10 = memories[9] ?? memories[0];
-  const m11 = memories[10] ?? memories[2];
-  const photostripPhotos = [m6, m11, m10, m4];
+  // 16 completely unique photos dedicated to the 5 darkroom spreads (zero duplicates across entire site)
+  const s1Hero = memories[14];
+  const s1Med1 = memories[15];
+  const s1Med2 = memories[16];
+  const s2Top = memories[17];
+  const s2Port1 = memories[18];
+  const s2Port2 = memories[19];
+  const s2Mini = memories[20];
+  const s3Instax1 = memories[22];
+  const s3Instax2 = memories[23];
+  const s4Left = memories[24];
+  const s4Right = memories[25];
+  // Final Spread 5 4-frame photostrip: user's exact 4 chosen photos (memory-27 .. memory-30)
+  const photostripPhotos = [
+    memories[26],
+    memories[27],
+    memories[28],
+    memories[29],
+  ].filter(Boolean);
 
   const handleShutterClick = () => {
     playCameraShutter();
@@ -430,12 +437,12 @@ export function ScrollableMemoryGallery({
       ref={galleryRef}
       id="memory-gallery-root"
       aria-label="Helena's keepsake memory gallery"
-      className="relative w-full bg-[#131011] text-[#FBF6EE] overflow-x-clip"
+      className="relative w-full bg-[#1A0F14] text-[#FFF7F4] overflow-x-clip"
     >
-      {/* Parallax background glow */}
+      {/* Warm candlelit rose-plum ambient parallax glow */}
       <div
         aria-hidden="true"
-        className="gallery-ambient-glow pointer-events-none absolute -top-24 inset-x-0 h-[120vh] bg-[radial-gradient(circle_at_50%_18%,rgba(116,60,74,0.28),transparent_56%)]"
+        className="gallery-ambient-glow pointer-events-none absolute -top-24 inset-x-0 h-[120vh] bg-[radial-gradient(circle_at_50%_18%,rgba(196,86,114,0.28),transparent_56%)]"
       />
 
       {/* =====================================================================
@@ -498,21 +505,21 @@ export function ScrollableMemoryGallery({
               <button
                 data-m-reveal
                 type="button"
-                onClick={() => setSelectedPhoto(m1)}
-                aria-label={`Enlarge photo ${m1.caption}`}
+                onClick={() => setSelectedPhoto(s1Hero)}
+                aria-label={`Enlarge photo ${s1Hero.caption}`}
                 className="s1-polaroid group relative w-[225px] sm:w-[258px] rounded-[4px] bg-white p-2 pb-4 shadow-[0_18px_42px_rgba(0,0,0,0.55)] transition-shadow duration-300 hover:shadow-[0_24px_54px_rgba(0,0,0,0.7)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B5C0] will-change-transform"
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#ECE5D8]">
                   <Image
-                    src={m1.src}
-                    alt={m1.caption}
+                    src={s1Hero.src}
+                    alt={s1Hero.caption}
                     fill
                     sizes="258px"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
                 <span className="mt-2 block text-center font-serif italic text-[0.86rem] text-[#54483D]">
-                  {m1.caption}
+                  {s1Hero.caption}
                 </span>
               </button>
 
@@ -554,7 +561,7 @@ export function ScrollableMemoryGallery({
               </button>
 
               <div className="flex items-center gap-3 -mt-2">
-                {[m5, m9].map((item) => (
+                {[s1Med1, s1Med2].map((item) => (
                   <button
                     key={item.id}
                     data-m-reveal
@@ -613,13 +620,13 @@ export function ScrollableMemoryGallery({
 
                 <button
                   type="button"
-                  onClick={() => setSelectedPhoto(m2)}
-                  aria-label={`Enlarge photo ${m2.caption}`}
+                  onClick={() => setSelectedPhoto(s2Top)}
+                  aria-label={`Enlarge photo ${s2Top.caption}`}
                   className="group relative w-full max-w-[295px] aspect-[4/3] overflow-hidden rounded-[4px] bg-[#EAE3D6] shadow-md -rotate-1 transition-transform duration-300 hover:rotate-0 hover:scale-[1.02] cursor-pointer"
                 >
                   <Image
-                    src={m2.src}
-                    alt={m2.caption}
+                    src={s2Top.src}
+                    alt={s2Top.caption}
                     fill
                     sizes="295px"
                     className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-105"
@@ -627,7 +634,7 @@ export function ScrollableMemoryGallery({
                 </button>
 
                 <div className="grid grid-cols-2 gap-4 w-full max-w-[300px]">
-                  {[m8, m9].map((photo, idx) => (
+                  {[s2Port1, s2Port2].map((photo, idx) => (
                     <button
                       key={photo.id}
                       type="button"
@@ -653,17 +660,17 @@ export function ScrollableMemoryGallery({
                 <div className="flex flex-wrap sm:flex-nowrap items-start justify-center gap-4">
                   <button
                     type="button"
-                    onClick={() => setSelectedPhoto(m10)}
-                    aria-label={`Enlarge photo ${m10.caption}`}
+                    onClick={() => setSelectedPhoto(s2Mini)}
+                    aria-label={`Enlarge photo ${s2Mini.caption}`}
                     className="relative w-[138px] shrink-0 rounded-[3px] bg-white p-2 pb-5 shadow-[0_10px_24px_rgba(40,30,22,0.16)] border border-[#EAE2D4] -rotate-3 transition-transform duration-300 hover:rotate-0 hover:scale-105 cursor-pointer"
                   >
                     <div className="relative aspect-square w-full overflow-hidden bg-[#EFE8DC]">
                       <Image
-                        src={m10.src}
-                        alt={m10.caption}
+                        src={s2Mini.src}
+                        alt={s2Mini.caption}
                         fill
                         sizes="130px"
-                        className="object-cover object-[50%_25%]"
+                        className="object-cover object-[50%_35%]"
                       />
                     </div>
                   </button>
@@ -786,30 +793,30 @@ export function ScrollableMemoryGallery({
               <div className="relative flex items-end -mb-5 z-10">
                 <button
                   type="button"
-                  onClick={() => setSelectedPhoto(m5)}
-                  aria-label={`Enlarge photo ${m5.caption}`}
+                  onClick={() => setSelectedPhoto(s3Instax1)}
+                  aria-label={`Enlarge photo ${s3Instax1.caption}`}
                   className="s3-print-left relative w-[108px] rounded-[3px] bg-white p-1.5 pb-4 shadow-lg cursor-pointer hover:z-30 will-change-transform"
                 >
                   <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#ECE5D9]">
                     <Image
-                      src={m5.src}
-                      alt={m5.caption}
+                      src={s3Instax1.src}
+                      alt={s3Instax1.caption}
                       fill
                       sizes="108px"
-                      className="object-cover object-[50%_20%]"
+                      className="object-cover object-[50%_25%]"
                     />
                   </div>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSelectedPhoto(m8)}
-                  aria-label={`Enlarge photo ${m8.caption}`}
+                  onClick={() => setSelectedPhoto(s3Instax2)}
+                  aria-label={`Enlarge photo ${s3Instax2.caption}`}
                   className="s3-print-right relative w-[114px] -ml-5 rounded-[3px] bg-white p-1.5 pb-4 shadow-xl cursor-pointer hover:z-30 will-change-transform"
                 >
                   <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#ECE5D9]">
                     <Image
-                      src={m8.src}
-                      alt={m8.caption}
+                      src={s3Instax2.src}
+                      alt={s3Instax2.caption}
                       fill
                       sizes="114px"
                       className="object-cover object-[50%_25%]"
@@ -870,21 +877,21 @@ export function ScrollableMemoryGallery({
               <button
                 data-m-reveal
                 type="button"
-                onClick={() => setSelectedPhoto(m3)}
-                aria-label={`Enlarge photo ${m3.caption}`}
+                onClick={() => setSelectedPhoto(s4Left)}
+                aria-label={`Enlarge photo ${s4Left.caption}`}
                 className="s4-photo-left group relative w-full max-w-[290px] rounded-[4px] bg-white p-2.5 pb-6 shadow-[0_20px_48px_rgba(0,0,0,0.55)] cursor-pointer will-change-transform"
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EFE7D9]">
                   <Image
-                    src={m3.src}
-                    alt={m3.caption}
+                    src={s4Left.src}
+                    alt={s4Left.caption}
                     fill
                     sizes="290px"
                     className="object-cover object-[50%_20%] transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
                 <span className="mt-2.5 block text-center font-serif italic text-[0.9rem] text-[#5B4F43]">
-                  {m3.caption}
+                  {s4Left.caption}
                 </span>
               </button>
 
@@ -951,21 +958,21 @@ export function ScrollableMemoryGallery({
                 <button
                   data-m-reveal
                   type="button"
-                  onClick={() => setSelectedPhoto(m7)}
-                  aria-label={`Enlarge photo ${m7.caption}`}
+                  onClick={() => setSelectedPhoto(s4Right)}
+                  aria-label={`Enlarge photo ${s4Right.caption}`}
                   className="s4-photo-right group relative w-[195px] shrink-0 rounded-[4px] bg-white p-2 pb-5 shadow-[0_18px_40px_rgba(0,0,0,0.55)] cursor-pointer will-change-transform"
                 >
                   <div className="relative aspect-square w-full overflow-hidden bg-[#EFE7D9]">
                     <Image
-                      src={m7.src}
-                      alt={m7.caption}
+                      src={s4Right.src}
+                      alt={s4Right.caption}
                       fill
                       sizes="195px"
                       className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-105"
                     />
                   </div>
                   <span className="mt-2 block text-center font-serif italic text-[0.84rem] text-[#5D5144]">
-                    {m7.caption}
+                    {s4Right.caption}
                   </span>
                 </button>
               </div>
@@ -1079,7 +1086,11 @@ export function ScrollableMemoryGallery({
                       alt={photo.caption}
                       fill
                       sizes="205px"
-                      className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-105"
+                      className={`object-cover transition-transform duration-500 group-hover:scale-105 ${
+                        photo.id === "mem-28"
+                          ? "object-[50%_72%]"
+                          : "object-[50%_25%]"
+                      }`}
                     />
                   </button>
                 ))}

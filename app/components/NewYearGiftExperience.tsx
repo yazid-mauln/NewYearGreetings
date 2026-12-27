@@ -375,7 +375,7 @@ export function NewYearGiftExperience() {
   const showMainExperience = stage !== "envelope";
 
   return (
-    <div className="relative min-h-screen w-full bg-[#F2EFE3] text-[#2D2620]">
+    <div className="relative min-h-screen w-full bg-[#FAF1EC] text-[#2F1F24]">
       {/* Persistent Pointer-Origin Botanical Iris Curtain */}
       <ChapterCurtain ref={curtainRef} />
 
@@ -401,10 +401,10 @@ export function NewYearGiftExperience() {
             : "opacity-0 pointer-events-none h-screen overflow-hidden"
         }`}
       >
-        {/* Full-screen sunlit floral parlor ambiance with ambient GSAP idle parallax */}
+        {/* Full-screen sunlit candlelit rosewater floral parlor ambiance with ambient GSAP idle parallax */}
         <div
           aria-hidden="true"
-          className="fixed inset-0 z-0 overflow-hidden bg-[#FBF6EE]"
+          className="fixed inset-0 z-0 overflow-hidden bg-[#FAF1EC]"
         >
           <div ref={backdropRef} className="absolute inset-0 scale-105">
             <Image
@@ -412,10 +412,11 @@ export function NewYearGiftExperience() {
               alt=""
               fill
               sizes="100vw"
-              className="object-cover blur-[2px] opacity-35"
+              className="object-cover blur-[2px] opacity-32"
             />
           </div>
-          <div className="absolute inset-0 bg-gradient-to-b from-[#FBF6EE]/86 via-[#FBF6EE]/78 to-[#FBF6EE]/90 paper-grain" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_16%_14%,rgba(247,204,214,0.44),transparent_44%),radial-gradient(circle_at_84%_18%,rgba(250,224,205,0.42),transparent_46%),radial-gradient(circle_at_50%_88%,rgba(242,198,210,0.28),transparent_52%)]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#FCF5F1]/82 via-[#FAF0EB]/72 to-[#F7E8E6]/88 paper-grain" />
         </div>
 
         {/* Gentle falling rose petals & botanical leaves drifting down the main page */}

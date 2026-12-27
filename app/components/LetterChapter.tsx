@@ -20,45 +20,54 @@ export function LetterChapter({ onBack }: LetterChapterProps) {
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 rounded-full border border-[#DDD1BE] bg-[#FFFDF8] px-4 py-2 text-[13px] font-medium text-[#4A4036] transition-colors hover:bg-[#F1E8D7] cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-full border border-[#E5C7CE] bg-[#FFF9F6] px-4 py-2 text-[13px] font-medium text-[#5A2D39] transition-colors hover:bg-[#F8E4E9] cursor-pointer"
         >
           <ArrowLeftIcon className="w-3.5 h-3.5" />
           <span>Back to gifts</span>
         </button>
-        <span className="text-[13px] font-medium text-[#6B5E51]">
-          Letter · {GIFT_CONFIG.year}
+        <span className="font-script text-[1.25rem] text-[#8F4356]">
+          Love Letter · {GIFT_CONFIG.year}
         </span>
       </div>
 
-      {/* Balanced 2-Column Editorial Letter + Polaroid Rail */}
+      {/* Balanced 2-Column Romantic Love Letter + Polaroid Rail */}
       <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_0.75fr] gap-8 lg:gap-12 items-start">
-        {/* Postage-Stamp Paper Letter */}
-        <article className="postage-stamp-paper rounded-[12px] px-7 sm:px-11 py-8 sm:py-11">
-          <div className="flex items-center justify-between border-b border-[#E3D5B2] pb-4">
-            <span className="text-[13px] font-medium text-[#6E604C]">
-              New Year Letter · {GIFT_CONFIG.year}
+        {/* Candlelit Rose-Ivory Love Letter Stationery */}
+        <article className="postage-stamp-paper rounded-[18px] px-8 sm:px-12 py-9 sm:py-12">
+          <div className="flex items-center justify-between border-b border-[#EED2D8] pb-4">
+            <span className="font-script text-[1.25rem] text-[#9A475C]">
+              New Year Love Letter · {GIFT_CONFIG.year}
             </span>
-            <HeartIcon className="w-4 h-4 text-[#C26E7C]" />
+            <HeartIcon className="w-4 h-4 text-[#C64D68]" />
           </div>
 
-          <h1 className="mt-6 font-serif text-[clamp(1.85rem,3.6vw,2.35rem)] font-normal leading-tight text-[#2E261F]">
+          <h1 className="mt-6 font-serif italic text-[clamp(1.95rem,3.8vw,2.55rem)] font-normal leading-tight text-[#3A1E28]">
             {letter.greeting}
           </h1>
 
-          <div className="mt-5 space-y-5 font-serif text-[1.16rem] leading-[1.74] text-[#352C24] max-w-[60ch]">
+          <div className="mt-5 space-y-5 font-serif text-[1.18rem] leading-[1.78] text-[#422A32] max-w-[60ch]">
             {letter.paragraphs.map((p, idx) => (
               <p key={idx}>{p}</p>
             ))}
           </div>
 
-          <div className="mt-9 flex items-end justify-between gap-4 pt-5 border-t border-[#E6DAC0]">
-            <div>
-              <p className="font-serif italic text-[1.08rem] text-[#5B4E41]">
-                {letter.closing}
-              </p>
-              <p className="mt-1 font-serif text-[1.28rem] font-medium text-[#24422C]">
-                {letter.signature}
-              </p>
+          <div className="mt-9 flex items-end justify-between gap-4 pt-6 border-t border-[#EED2D8]">
+            <div className="flex items-center gap-4">
+              {/* Miniature crimson wax heart seal beside the signature */}
+              <div
+                aria-hidden="true"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#C94B64_0%,#8F243B_62%,#5F1526_100%)] shadow-[0_6px_16px_rgba(107,32,50,0.3)] ring-2 ring-[#E8B2BF]"
+              >
+                <HeartIcon className="w-4 h-4 text-[#FFE1E7]" />
+              </div>
+              <div>
+                <p className="font-serif italic text-[1.08rem] text-[#7A515C]">
+                  {letter.closing}
+                </p>
+                <p className="mt-0.5 font-script text-[1.7rem] leading-none text-[#6B2737]">
+                  {letter.signature}
+                </p>
+              </div>
             </div>
 
             <div className="relative h-16 w-16 shrink-0 opacity-95">
@@ -73,9 +82,9 @@ export function LetterChapter({ onBack }: LetterChapterProps) {
           </div>
         </article>
 
-        {/* Cleanly Spaced Tilted Polaroid Memories (readable full-width on phone, 3-up tablet, vertical rail desktop) */}
+        {/* Cleanly Spaced Tilted Polaroid Memories (3 unique photos: memory-2, memory-3, memory-4) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-5 lg:gap-6">
-          {[memories[1], memories[5], memories[6]].filter(Boolean).map((photo, idx) => {
+          {[memories[1], memories[2], memories[3]].filter(Boolean).map((photo, idx) => {
             const tilts = ["lg:-rotate-2", "lg:rotate-2", "lg:-rotate-1"];
             return (
               <figure

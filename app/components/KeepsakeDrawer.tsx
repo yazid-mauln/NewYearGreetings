@@ -117,7 +117,7 @@ export function KeepsakeDrawer({
                     ? "Pause voice note"
                     : "Play voice note"
                 }
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#24422C] text-[#FBF6EE] shadow-sm transition-transform duration-200 hover:bg-[#193120] active:scale-95 cursor-pointer"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#6B2737] text-[#FFF9F6] shadow-sm transition-transform duration-200 hover:bg-[#4E1A27] active:scale-95 cursor-pointer"
               >
                 {isVoiceNotePlaying ? (
                   <PauseIcon className="w-4 h-4" />
@@ -158,8 +158,8 @@ export function KeepsakeDrawer({
                         style={{
                           height: `${heightPct}%`,
                           backgroundColor: isFilled
-                            ? "#24422C"
-                            : "rgba(36, 66, 44, 0.22)",
+                            ? "#7D2B3F"
+                            : "rgba(125, 43, 63, 0.22)",
                           animation: isVoiceNotePlaying
                             ? `wave-pulse ${0.75 + (idx % 4) * 0.16}s ease-in-out infinite`
                             : "none",

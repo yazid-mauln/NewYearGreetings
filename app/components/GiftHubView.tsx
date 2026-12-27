@@ -12,7 +12,7 @@ import {
   prefersReducedMotion,
   smoothScrollTo,
 } from "../lib/motion-engine";
-import { CheckIcon, SparkleFloralIcon } from "./icons";
+import { CheckIcon, HeartIcon, SparkleFloralIcon } from "./icons";
 import { InteractiveButton } from "./InteractiveButton";
 import { LazyPingu3DViewer } from "./Pingu3DClient";
 
@@ -120,16 +120,16 @@ function EditorialGiftCard({
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         style={{ transformStyle: "preserve-3d" }}
-        className="group relative flex h-full w-full flex-col overflow-hidden rounded-[22px] bg-[#FFFDF8] text-left border border-[#E5DAC8] shadow-[0_14px_36px_rgba(70,52,38,0.07)] transition-[border-color,box-shadow] duration-300 hover:border-[#CCAAB2] hover:shadow-[0_26px_54px_rgba(70,52,38,0.14)] active:scale-[0.985] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#24422C] focus-visible:ring-offset-2 cursor-pointer"
+        className="group relative flex h-full w-full flex-col overflow-hidden rounded-[24px] bg-[#FFF9F6]/95 text-left border border-[#EED3D8] shadow-[0_14px_38px_rgba(116,52,68,0.08)] transition-[border-color,box-shadow] duration-300 hover:border-[#D48D9E] hover:shadow-[0_26px_54px_rgba(134,54,74,0.16)] active:scale-[0.985] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8F354B] focus-visible:ring-offset-2 cursor-pointer"
       >
         {/* Seamless full-bleed artwork upper pane */}
         <div
-          className={`relative w-full aspect-[4/3] overflow-hidden border-b border-[#EFE6D8] ${item.frameClass}`}
+          className={`relative w-full aspect-[4/3] overflow-hidden border-b border-[#F3DFE3] ${item.frameClass}`}
         >
           {isVisited ? (
             <span
               title="Opened"
-              className="absolute right-3.5 top-3.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[#24422C] text-[#FBF6EE] shadow-sm"
+              className="absolute right-3.5 top-3.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[#6B2737] text-[#FFF9F6] shadow-sm"
             >
               <CheckIcon className="w-3.5 h-3.5" />
             </span>
@@ -158,21 +158,22 @@ function EditorialGiftCard({
           </div>
         </div>
 
-        {/* Clean editorial folio footer */}
+        {/* Clean romantic folio footer */}
         <div className="flex flex-1 flex-col justify-between px-5 py-5">
           <div>
-            <h3 className="font-serif text-[1.52rem] font-medium leading-tight tracking-[-0.01em] text-[#2B241E] transition-colors group-hover:text-[#24422C]">
+            <h3 className="font-serif text-[1.55rem] font-medium leading-tight tracking-[-0.01em] text-[#351F26] transition-colors group-hover:text-[#7D2B3F]">
               {item.title}
             </h3>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-[#5F5347]">
+            <p className="mt-1.5 text-[14px] leading-relaxed text-[#6E535A]">
               {item.subtitle}
             </p>
           </div>
 
-          <div className="mt-5 pt-3.5 border-t border-[#F0E8DA] text-[13px] font-medium text-[#24422C]">
+          <div className="mt-5 pt-3.5 border-t border-[#F4E3E6] flex items-center justify-between text-[13px] font-medium text-[#7D2B3F]">
             <span className="nav-draw">
               {isVisited ? "Open again" : "Open gift"}
             </span>
+            <HeartIcon className="w-3.5 h-3.5 text-[#D27B8E] transition-transform duration-300 group-hover:scale-125" />
           </div>
         </div>
       </button>
@@ -251,17 +252,17 @@ export function GiftHubView({
       <section
         id="gift-chapters-section"
         aria-label="Four special gifts for Helena"
-        className="min-h-[100svh] w-full flex flex-col items-center justify-center px-6 sm:px-10 lg:px-16 py-24 sm:py-28 border-t border-[#8A755E]/14"
+        className="min-h-[100svh] w-full flex flex-col items-center justify-center px-6 sm:px-10 lg:px-16 py-24 sm:py-28 border-t border-[#C68997]/20"
       >
         <div className="w-full max-w-[1180px] mx-auto flex flex-col items-center">
-          <header className="text-center max-w-[540px]">
-            <p className="text-[14px] font-medium text-[#6A5E50]">
-              {GIFT_CONFIG.hub.dedication}
+          <header className="text-center max-w-[560px]">
+            <p className="font-script text-[1.55rem] leading-none text-[#9B4257]">
+              Made with all my heart · {GIFT_CONFIG.year}
             </p>
-            <h2 className="mt-2 font-serif text-[clamp(2.5rem,5.4vw,3.65rem)] font-normal leading-[1.06] tracking-[-0.02em] text-[#2B241E]">
+            <h2 className="mt-2 font-serif text-[clamp(2.6rem,5.5vw,3.85rem)] font-normal leading-[1.05] tracking-[-0.02em] text-[#351F26]">
               {GIFT_CONFIG.hub.title}
             </h2>
-            <p className="mt-3 text-[15.5px] leading-relaxed text-[#574C41]">
+            <p className="mt-3 text-[15.5px] leading-relaxed text-[#6B5058]">
               {GIFT_CONFIG.hub.subtitle}
             </p>
           </header>

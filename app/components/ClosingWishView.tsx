@@ -57,57 +57,59 @@ export function ClosingWishView({
           <button
             type="button"
             onClick={onBackToHub}
-            className="inline-flex items-center gap-2 rounded-full border border-[#DDD1BE] bg-[#FFFDF8] px-4 py-2 text-[13px] font-medium text-[#4A4036] transition-colors hover:bg-[#F1E8D7] cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-full border border-[#E5C7CE] bg-[#FFF9F6] px-4 py-2 text-[13px] font-medium text-[#5A2D39] transition-colors hover:bg-[#F8E4E9] cursor-pointer"
           >
             <ArrowLeftIcon className="w-3.5 h-3.5" />
             <span>Back to gifts</span>
           </button>
-          <span className="text-[13px] font-medium text-[#6B5E51]">
+          <span className="font-script text-[1.25rem] text-[#8F4356]">
             Wishes · {GIFT_CONFIG.year}
           </span>
         </div>
 
-        <p className="text-[14px] font-medium text-[#7B4350]">
+        <p className="font-script text-[1.6rem] leading-none text-[#9B4257]">
           {closing.yearBadge}
         </p>
 
-        <h1 className="mt-3 max-w-[18ch] font-serif text-[clamp(2.25rem,5vw,3.3rem)] font-normal leading-[1.1] tracking-[-0.015em] text-[#2D2620] text-balance">
+        <h1 className="mt-3 max-w-[18ch] font-serif italic text-[clamp(2.35rem,5.2vw,3.45rem)] font-normal leading-[1.1] tracking-[-0.015em] text-[#351F26] text-balance">
           {closing.headline}
         </h1>
 
-        {/* Petite framed bouquet keepsake */}
-        <div className="relative mt-7 w-[184px] aspect-[3/4] overflow-hidden rounded-t-[92px] rounded-b-[20px] bg-[#311D28] p-2.5 shadow-[0_20px_44px_rgba(49,29,40,0.22)]">
-          <Image
-            src={assetPath("/images/bouquet.jpg")}
-            alt="New Year watercolor bouquet for Helena"
-            fill
-            sizes="184px"
-            className="object-contain p-1.5"
-          />
+        {/* Velvet wine arched bouquet keepsake with champagne inner hairline */}
+        <div className="relative mt-7 w-[196px] overflow-hidden rounded-t-[98px] rounded-b-[22px] bg-gradient-to-b from-[#3F1A2A] to-[#2B111C] p-2.5 shadow-[0_22px_50px_rgba(63,26,42,0.26)] ring-1 ring-[#F5CED8]/35">
+          <div className="relative w-full aspect-[3/4] overflow-hidden rounded-t-[90px] rounded-b-[16px] border border-[#EBC5CE]/30">
+            <Image
+              src={assetPath("/images/bouquet.jpg")}
+              alt="New Year watercolor bouquet for Helena"
+              fill
+              sizes="196px"
+              className="object-contain p-2"
+            />
+          </div>
         </div>
 
-        <p className="mt-7 max-w-[50ch] text-[16px] leading-[1.72] text-[#453C33]">
+        <p className="mt-7 max-w-[50ch] font-serif text-[1.16rem] leading-[1.76] text-[#4C2F38]">
           {closing.message}
         </p>
 
-        {/* Three gentle wishes for 2027 */}
-        <div className="mt-8 w-full max-w-[520px] rounded-[20px] bg-[#FAF2D6] px-7 py-6 text-left border border-[#E5D9B5]">
-          <p className="text-[13px] font-medium text-[#6E6049]">
+        {/* Three gentle wishes for 2027 on warm rosewater stationery */}
+        <div className="mt-8 w-full max-w-[530px] rounded-[22px] bg-gradient-to-b from-[#FDF1F0] to-[#FFF8F2] px-7 py-6 text-left border border-[#EED2D8] shadow-[0_16px_40px_rgba(126,52,70,0.09)]">
+          <p className="font-script text-[1.35rem] text-[#9A475C]">
             Small wishes for {GIFT_CONFIG.year}
           </p>
-          <ul className="mt-4 space-y-3">
+          <ul className="mt-4 space-y-3.5">
             {closing.wishes.map((wish, index) => (
               <li
                 key={index}
-                className="flex items-start gap-3 font-serif text-[1.1rem] leading-snug text-[#352D25]"
+                className="flex items-start gap-3 font-serif text-[1.12rem] leading-snug text-[#3D242C]"
               >
-                <HeartIcon className="w-3.5 h-3.5 mt-1.5 shrink-0 text-[#B86A75]" />
+                <HeartIcon className="w-3.5 h-3.5 mt-1.5 shrink-0 text-[#C85A73]" />
                 <span>{wish}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-6 pt-4 border-t border-[#E5D7B0] font-serif italic text-[1.06rem] text-[#574B3E] text-right">
-            {GIFT_CONFIG.senderName}
+          <p className="mt-6 pt-4 border-t border-[#ECD2D6] font-script text-[1.6rem] leading-none text-[#6B2737] text-right">
+            {GIFT_CONFIG.senderName} ♥
           </p>
         </div>
 

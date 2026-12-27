@@ -67,7 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREPAINT_FLAGS }} />
       </head>
-      <body className="min-h-full bg-[#F2EFE3] text-[#2D2620] font-sans overflow-x-hidden">
+      <body className="min-h-full bg-[#FAF1EC] text-[#2F1F24] font-sans overflow-x-hidden">
         <a className="skip-link" href="#main">
           Skip to main content
         </a>

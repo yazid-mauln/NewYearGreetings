@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { GIFT_CONFIG } from "../data/gift-config";
 import { assetPath } from "../lib/asset-path";
+import { HeartIcon } from "./icons";
 
 interface EnvelopeStageProps {
   phase: "idle" | "flap-open" | "fading";
@@ -16,13 +17,57 @@ export function EnvelopeStage({ phase, onOpen }: EnvelopeStageProps) {
   return (
     <section
       aria-label="New Year greeting envelope for Helena"
-      className={`fixed inset-0 z-20 flex flex-col items-center justify-center bg-[#F2EFE3] paper-grain px-6 transition-opacity duration-500 ${
+      className={`fixed inset-0 z-20 flex flex-col items-center justify-center bg-[#FAF0EB] paper-grain px-6 overflow-hidden transition-opacity duration-500 ${
         isFading ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
-      <div className="flex flex-col items-center justify-center text-center">
+      {/* Warm candlelit rosewater radial ambiance */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_46%,rgba(248,205,216,0.46),transparent_56%),radial-gradient(circle_at_14%_16%,rgba(244,195,208,0.34),transparent_42%),radial-gradient(circle_at_86%_84%,rgba(246,210,196,0.38),transparent_44%)]"
+      />
+
+      {/* Soft watercolor floral corner accents framing the love letter */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute -left-10 -top-10 h-48 w-48 sm:h-64 sm:w-64 opacity-45 transition-opacity duration-500 ${
+          isFlapOpen ? "opacity-0" : "opacity-45"
+        }`}
+      >
+        <Image
+          src={assetPath("/images/flowers/flower-1.png")}
+          alt=""
+          fill
+          sizes="256px"
+          className="object-contain -rotate-12"
+        />
+      </div>
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute -right-10 -bottom-10 h-48 w-48 sm:h-64 sm:w-64 opacity-45 transition-opacity duration-500 ${
+          isFlapOpen ? "opacity-0" : "opacity-45"
+        }`}
+      >
+        <Image
+          src={assetPath("/images/flowers/flower-2.png")}
+          alt=""
+          fill
+          sizes="256px"
+          className="object-contain rotate-12"
+        />
+      </div>
+
+      <div className="relative z-10 flex flex-col items-center justify-center text-center">
+        <p
+          className={`mb-2 font-script text-[1.45rem] sm:text-[1.6rem] text-[#9A4256] transition-opacity duration-300 ${
+            isFlapOpen ? "opacity-0" : "opacity-100"
+          }`}
+        >
+          A little love letter, sealed for you
+        </p>
+
         <h1
-          className={`mb-5 font-serif text-[clamp(1.65rem,3.6vw,2.35rem)] font-normal tracking-[-0.02em] text-[#3B3128] transition-opacity duration-300 ${
+          className={`mb-5 font-serif text-[clamp(1.85rem,4vw,2.65rem)] font-normal tracking-[-0.02em] text-[#351F26] transition-opacity duration-300 ${
             isFlapOpen ? "opacity-0" : "opacity-100"
           }`}
         >
@@ -102,13 +147,14 @@ export function EnvelopeStage({ phase, onOpen }: EnvelopeStageProps) {
           </div>
 
           <span
-            className={`mt-6 inline-flex items-center gap-2 rounded-full border border-[#DFC7CA] bg-[#FBF6EE]/88 px-6 py-2 font-serif text-[1.22rem] sm:text-[1.32rem] tracking-wide text-[#7E3C49] shadow-sm transition-all duration-300 ${
+            className={`mt-6 inline-flex items-center gap-2.5 rounded-full bg-[#6B2737] px-7 py-2.5 font-serif text-[1.2rem] sm:text-[1.28rem] tracking-wide text-[#FFF9F6] shadow-[0_12px_28px_rgba(107,39,55,0.26)] transition-all duration-300 ${
               isFlapOpen
                 ? "opacity-0 translate-y-2"
-                : "group-hover:bg-[#2E1C28] group-hover:text-[#FBF6EE] group-hover:border-[#2E1C28] group-hover:-translate-y-0.5"
+                : "group-hover:bg-[#4E1A27] group-hover:-translate-y-0.5 group-hover:shadow-[0_16px_34px_rgba(107,39,55,0.34)]"
             }`}
           >
-            {GIFT_CONFIG.envelope.prompt}
+            <HeartIcon className="w-4 h-4 text-[#F7C5D0]" />
+            <span>{GIFT_CONFIG.envelope.prompt}</span>
           </span>
         </button>
 

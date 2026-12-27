@@ -59,17 +59,17 @@ export function InteractiveButton({
 
   const variantClasses =
     variant === "forest"
-      ? "bg-[#24422C] text-[#FBF6EE] border border-[#24422C] hover:text-[#FFFDF8]"
+      ? "bg-[#6B2737] text-[#FFF9F6] border border-[#6B2737] shadow-[0_10px_24px_rgba(107,39,55,0.22)] hover:text-[#FFFDFB]"
       : variant === "blush"
-        ? "bg-[#F7D7DC] text-[#4B232C] border border-[#E5B7C0] hover:text-[#FFFDF8]"
-        : "bg-[#FFFDF8]/90 text-[#2B241E] border border-[#CFC0AA] hover:text-[#FBF6EE]";
+        ? "bg-[#F8DCE2] text-[#5B2030] border border-[#E7BDC6] shadow-[0_10px_24px_rgba(148,66,88,0.18)] hover:text-[#FFF9F6]"
+        : "bg-[#FFF9F6]/92 text-[#492530] border border-[#E4C5CC] shadow-[0_6px_18px_rgba(116,52,68,0.08)] hover:text-[#FFF9F6]";
 
   const fillColor =
     variant === "forest"
-      ? "bg-[#2E1C28]"
+      ? "bg-[#4A1724]"
       : variant === "blush"
-        ? "bg-[#9E495A]"
-        : "bg-[#24422C]";
+        ? "bg-[#8F354B]"
+        : "bg-[#6B2737]";
 
   return (
     <button
@@ -82,7 +82,7 @@ export function InteractiveButton({
         if (btnRef.current?.matches(":focus-visible")) openFill("50% 50%");
       }}
       onBlur={() => closeFill("50% 50%")}
-      className={`interactive-fill-btn relative isolate overflow-hidden inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[11.5px] font-medium tracking-[0.16em] uppercase transition-[color,transform,box-shadow] duration-300 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B86A75] focus-visible:ring-offset-2 cursor-pointer ${variantClasses} ${className}`}
+      className={`interactive-fill-btn relative isolate overflow-hidden inline-flex items-center justify-center gap-2 rounded-full px-6 py-2.5 text-[13.5px] font-medium tracking-[0.02em] transition-[color,transform,box-shadow] duration-300 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A84D63] focus-visible:ring-offset-2 cursor-pointer ${variantClasses} ${className}`}
       {...rest}
     >
       <span

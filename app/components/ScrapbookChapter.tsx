@@ -5,7 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { GIFT_CONFIG, type MemoryPhoto } from "../data/gift-config";
 import { assetPath } from "../lib/asset-path";
 import { prefersReducedMotion } from "../lib/motion-engine";
-import { playCameraShutter, playPageFlip } from "../lib/sound-engine";
+import {
+  playCameraShutter,
+  playCassetteClick,
+  playPageFlip,
+} from "../lib/sound-engine";
 import { ArrowLeftIcon, CloseIcon, HeartIcon } from "./icons";
 import { InteractiveButton } from "./InteractiveButton";
 import { LazyPingu3DViewer } from "./Pingu3DClient";
@@ -22,6 +26,200 @@ interface FlipState {
 
 const FLIP_DURATION_MS = 820;
 
+const CUTOUT_MADE = [
+  { ch: "M", bg: "#E94E77", fg: "#FFFDF9", rot: "-6deg", font: "font-serif font-bold" },
+  { ch: "a", bg: "#FAF3E3", fg: "#C62839", rot: "4deg", font: "font-sans font-bold" },
+  { ch: "d", bg: "#2B241E", fg: "#FAF3E3", rot: "-4deg", font: "font-serif font-semibold" },
+  { ch: "e", bg: "#E76F82", fg: "#FFFDF9", rot: "6deg", font: "font-serif italic font-bold" },
+];
+
+const CUTOUT_WITH = [
+  { ch: "w", bg: "#6E5239", fg: "#FAF3E3", rot: "-5deg", font: "font-serif font-bold" },
+  { ch: "i", bg: "#F4C542", fg: "#2B241E", rot: "5deg", font: "font-sans font-bold" },
+  { ch: "t", bg: "#F279A6", fg: "#FFFDF9", rot: "-3deg", font: "font-serif italic font-bold" },
+  { ch: "h", bg: "#3B8EA5", fg: "#FFFDF9", rot: "5deg", font: "font-sans font-bold" },
+];
+
+const CUTOUT_LOVE = [
+  { ch: "L", bg: "#A4243B", fg: "#FFFDF9", rot: "-5deg", font: "font-serif font-bold" },
+  { ch: "O", bg: "#F4A3B4", fg: "#6D1B2A", rot: "4deg", font: "font-serif font-bold" },
+  { ch: "V", bg: "#2C5E9E", fg: "#FFFDF9", rot: "-6deg", font: "font-sans font-bold" },
+  { ch: "E", bg: "#241E1B", fg: "#FFFDF9", rot: "5deg", font: "font-serif font-bold" },
+];
+
+const CUTOUT_I_LOVE_YOU = [
+  { ch: "I", bg: "#FFFDF8", fg: "#D83462", rot: "-5deg", font: "font-serif font-bold" },
+  { ch: "L", bg: "#241E1B", fg: "#FFFDF8", rot: "3deg", font: "font-serif font-bold" },
+  { ch: "o", bg: "#FFFDF8", fg: "#6A4B3C", rot: "-4deg", font: "font-serif font-bold" },
+  { ch: "v", bg: "#5B9A6E", fg: "#FFFDF8", rot: "5deg", font: "font-sans font-bold" },
+  { ch: "e", bg: "#F5C64F", fg: "#2B241E", rot: "-5deg", font: "font-serif italic font-bold" },
+  { ch: "y", bg: "#FFFDF8", fg: "#B9375E", rot: "4deg", font: "font-serif font-bold" },
+  { ch: "o", bg: "#241E1B", fg: "#FFFDF8", rot: "-4deg", font: "font-sans font-bold" },
+  { ch: "u", bg: "#F6956F", fg: "#FFFDF8", rot: "5deg", font: "font-serif font-bold" },
+];
+
+const MINI_ENVELOPE_NOTES = [
+  "Your laugh makes my whole day brighter",
+  "How warm and patient your heart is",
+  "Our late-night talks about everything",
+  "Your goofy photobooth faces",
+  "How safe I feel right beside you",
+  "Always choosing us through 2027",
+];
+
+const LITTLE_THINGS_NOTES = [
+  "how you always make me smile even on tired days",
+  "how comfortable silence feels when we are together",
+  "how lucky I am to step into 2027 holding your hand",
+];
+
+const SECRET_POCKET_NOTES = [
+  { title: "Noot noot!", body: "Our little Pingu energy forever" },
+  { title: "Lucky us", body: "Two souls never meet by accident" },
+  { title: "2027 wish", body: "More trips, photos & warm hugs" },
+];
+
+const CLOCK_POSITIONS = [
+  { x: 50, y: 12 },
+  { x: 69, y: 18 },
+  { x: 82, y: 31 },
+  { x: 86, y: 50 },
+  { x: 81, y: 69 },
+  { x: 68, y: 82 },
+  { x: 50, y: 87 },
+  { x: 31, y: 82 },
+  { x: 18, y: 69 },
+  { x: 14, y: 50 },
+  { x: 18, y: 31 },
+  { x: 31, y: 18 },
+];
+
+function CutoutLetter({
+  ch,
+  bg,
+  fg,
+  rot,
+  font,
+  sizeClass = "h-10 w-9 sm:h-11 sm:w-10 text-[1.5rem] sm:text-[1.7rem]",
+}: {
+  ch: string;
+  bg: string;
+  fg: string;
+  rot: string;
+  font: string;
+  sizeClass?: string;
+}) {
+  return (
+    <span
+      style={{ backgroundColor: bg, color: fg, transform: `rotate(${rot})` }}
+      className={`inline-flex items-center justify-center rounded-[3px] shadow-[0_3px_7px_rgba(45,28,16,0.28)] border border-black/10 leading-none select-none ${font} ${sizeClass}`}
+    >
+      {ch}
+    </span>
+  );
+}
+
+/** Growing pink paper heart-flower inspired by frame 00:12 */
+function PaperHeartFlower({
+  stemHeight,
+  leafSide,
+}: {
+  stemHeight: number;
+  leafSide: "left" | "right" | "both";
+}) {
+  return (
+    <div className="flex flex-col items-center">
+      {/* Layered pink/blush paper heart blossom */}
+      <div className="relative flex items-center justify-center -mb-2 z-10">
+        <svg
+          viewBox="0 0 64 58"
+          className="w-12 h-11 drop-shadow-[0_3px_5px_rgba(68,36,22,0.22)]"
+          aria-hidden="true"
+        >
+          <path
+            d="M32 54 C14 41 4 30 4 18 C4 9 11 3 19 3 C25 3 29 7 32 12 C35 7 39 3 45 3 C53 3 60 9 60 18 C60 30 50 41 32 54 Z"
+            fill="#F45E9B"
+          />
+          <path
+            d="M32 45 C19 35 12 27 12 19 C12 13 17 9 22 9 C26 9 30 12 32 16 C34 12 38 9 42 9 C47 9 52 13 52 19 C52 27 45 35 32 45 Z"
+            fill="#FAD0DF"
+          />
+        </svg>
+      </div>
+      {/* Green paper stem + cut leaves */}
+      <div
+        className="relative w-2.5 rounded-t-[2px] bg-[#2D8B57] shadow-[inset_1px_0_2px_rgba(255,255,255,0.25)]"
+        style={{ height: `${stemHeight}px` }}
+      >
+        {(leafSide === "left" || leafSide === "both") && (
+          <span
+            aria-hidden="true"
+            className="absolute -left-5 top-4 h-3.5 w-5 rounded-tl-full rounded-br-full bg-[#3BA169] -rotate-18 shadow-xs"
+          />
+        )}
+        {(leafSide === "right" || leafSide === "both") && (
+          <span
+            aria-hidden="true"
+            className="absolute -right-5 top-7 h-3.5 w-5 rounded-tr-full rounded-bl-full bg-[#3BA169] rotate-18 shadow-xs"
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Multi-tone pink/crimson paper puzzle heart inspired by frame 00:42 */
+function PuzzleHeartSvg({ popped }: { popped: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 140 128"
+      className={`w-[132px] h-[120px] drop-shadow-[0_6px_12px_rgba(62,32,20,0.25)] transition-transform duration-300 ${
+        popped ? "scale-108" : "scale-100"
+      }`}
+      aria-hidden="true"
+    >
+      <defs>
+        <clipPath id="scrapbook-heart-clip">
+          <path d="M70 120 C26 88 8 64 8 38 C8 18 23 6 40 6 C53 6 63 14 70 25 C77 14 87 6 100 6 C117 6 132 18 132 38 C132 64 114 88 70 120 Z" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#scrapbook-heart-clip)">
+        <rect x="0" y="0" width="48" height="44" fill="#D82C65" />
+        <rect x="48" y="0" width="46" height="44" fill="#9E3C5C" />
+        <rect x="94" y="0" width="48" height="44" fill="#F86279" />
+        <rect x="0" y="44" width="48" height="42" fill="#8C485B" />
+        <rect x="48" y="44" width="46" height="42" fill="#E9426C" />
+        <rect x="94" y="44" width="48" height="42" fill="#7D1829" />
+        <rect x="0" y="86" width="70" height="44" fill="#D82C65" />
+        <rect x="70" y="86" width="70" height="44" fill="#9A2A48" />
+
+        {/* Puzzle piece interlocking tabs & cutout lines */}
+        <circle cx="48" cy="24" r="7" fill="#D82C65" />
+        <circle cx="94" cy="24" r="7" fill="#F86279" />
+        <circle cx="48" cy="64" r="7" fill="#E9426C" />
+        <circle cx="94" cy="64" r="7" fill="#7D1829" />
+        <circle cx="24" cy="44" r="7" fill="#8C485B" />
+        <circle cx="70" cy="44" r="7" fill="#9E3C5C" />
+        <circle cx="114" cy="44" r="7" fill="#F86279" />
+        <circle cx="70" cy="86" r="7" fill="#E9426C" />
+
+        <path
+          d="M48 0 V128 M94 0 V128 M0 44 H140 M0 86 H140"
+          stroke="rgba(48,14,22,0.32)"
+          strokeWidth="1.5"
+          fill="none"
+        />
+      </g>
+      <path
+        d="M70 120 C26 88 8 64 8 38 C8 18 23 6 40 6 C53 6 63 14 70 25 C77 14 87 6 100 6 C117 6 132 18 132 38 C132 64 114 88 70 120 Z"
+        fill="none"
+        stroke="#5A1A28"
+        strokeWidth="2.2"
+      />
+    </svg>
+  );
+}
+
 export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
   const { scrapbook, memories, recipientName, senderShortName, year } =
     GIFT_CONFIG;
@@ -36,13 +234,18 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
   const [selectedPhoto, setSelectedPhoto] = useState<MemoryPhoto | null>(null);
   const [digicamFlash, setDigicamFlash] = useState(false);
 
+  // Interactive handmade craft states (envelopes, puzzle heart, secret pockets)
+  const [openEnvelopeIdx, setOpenEnvelopeIdx] = useState<number | null>(0);
+  const [heartPopped, setHeartPopped] = useState(false);
+  const [openPocketIdx, setOpenPocketIdx] = useState<number | null>(0);
+
   const flipTimerRef = useRef<number | null>(null);
   const touchStartXRef = useRef<number | null>(null);
 
-  // Preload all 4 book spread photos and botanical illustrations on mount for instant zero-flash page turns
+  // Preload all 10 Scrapbook photos on mount for zero-flash page turns
   useEffect(() => {
     const preloadUrls = [
-      ...memories.map((m) => m.src),
+      ...memories.slice(4, 14).map((m) => m.src),
       assetPath("/images/flowers/flower-1.png"),
       assetPath("/images/flowers/flower-2.png"),
     ];
@@ -114,7 +317,6 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
     }
   }, [currentPage, turnToPage]);
 
-  // Keyboard navigation: ArrowRight / ArrowLeft flip pages; Escape closes photo lightbox
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (selectedPhoto) {
@@ -144,11 +346,8 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
     touchStartXRef.current = null;
 
     if (Math.abs(delta) < 48) return;
-    if (delta < 0) {
-      handleNext();
-    } else {
-      handlePrev();
-    }
+    if (delta < 0) handleNext();
+    else handlePrev();
   };
 
   const triggerDigicamShutter = () => {
@@ -157,47 +356,67 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
     window.setTimeout(() => setDigicamFlash(false), 180);
   };
 
+  const handleToggleEnvelope = (idx: number) => {
+    playCassetteClick();
+    setOpenEnvelopeIdx((prev) => (prev === idx ? null : idx));
+  };
+
+  const handleTogglePocket = (idx: number) => {
+    playCassetteClick();
+    setOpenPocketIdx((prev) => (prev === idx ? null : idx));
+  };
+
+  const handleTapHeart = () => {
+    playCassetteClick();
+    setHeartPopped(true);
+    window.setTimeout(() => setHeartPopped(false), 380);
+  };
+
   /**
-   * Renders the LEFT page of any spread (0..3).
-   * When rendered inside a 3D flipping leaf clone (`isLeafClone === true`),
-   * Page 0 uses a lightweight illustrated card so Three.js WebGL does not mount twice.
+   * LEFT PAGE OF EACH KRAFT-PAPER SPREAD (0..3)
    */
   const renderLeftPage = (pageIdx: number, isLeafClone = false) => {
     const page = pages[pageIdx];
-    const primaryPhoto = memories[page.primaryPhotoIndex] ?? memories[0];
+    const p1Photo = memories[4]; // memory-5.jpg
+    const p2Photo = memories[5]; // memory-6.jpg
+    const p4Photo = memories[9]; // memory-10.jpg
+    const p4Strip = [memories[10], memories[11], memories[12], memories[13]].filter(
+      Boolean
+    );
 
+    // PAGE 1 LEFT: "Made with LOVE" magazine-cutout collage + interactive 3D Pingu
     if (pageIdx === 0) {
       return (
-        <div className="h-full p-7 sm:p-9 md:pr-11 flex flex-col justify-between gap-5 bg-[#FFFDF8]">
-          <div>
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-serif text-[3.2rem] sm:text-[3.8rem] font-semibold leading-none tracking-[-0.03em] text-[#7D2F3B]">
-                {scrapbook.yearTitle}
-              </h2>
-              <span className="text-[12px] font-medium text-[#75685A]">
-                {page.dateLabel}
-              </span>
+        <div className="kraft-paper h-full px-6 sm:px-8 md:pr-12 py-6 flex flex-col justify-between gap-3">
+          {/* Magazine cutout ransom-note collage title (Ref frame 00:00) */}
+          <div className="flex flex-col items-center gap-2 pt-1">
+            <div className="flex items-center gap-1.5">
+              {CUTOUT_MADE.map((item, i) => (
+                <CutoutLetter key={`m-${i}`} {...item} />
+              ))}
             </div>
-
-            <p className="mt-3 text-[15px] leading-relaxed text-[#4F443A]">
-              {page.story}
-            </p>
+            <div className="flex items-center gap-1.5">
+              {CUTOUT_WITH.map((item, i) => (
+                <CutoutLetter key={`w-${i}`} {...item} />
+              ))}
+            </div>
+            <div className="flex items-center gap-1.5">
+              {CUTOUT_LOVE.map((item, i) => (
+                <CutoutLetter key={`l-${i}`} {...item} />
+              ))}
+            </div>
           </div>
 
-          <div className="my-1">
+          {/* Interactive 3D Pingu #3 sitting on a pinned cream paper mat */}
+          <div className="relative mx-auto w-full max-w-[300px] rounded-[16px] bg-[#FAF4E8]/88 border border-[#E7D8BE] px-2 pt-1 pb-2 shadow-[0_8px_18px_rgba(68,40,18,0.16)]">
+            <span
+              aria-hidden="true"
+              className="washi-tape absolute -top-2.5 left-1/2 -translate-x-1/2 h-4 w-16 rounded-[1px]"
+            />
             {isLeafClone ? (
-              <div className="h-[205px] sm:h-[225px] w-full flex flex-col items-center justify-center rounded-[14px] bg-[#FAF4E8] border border-[#EAE0CE] px-6 text-center">
-                <div className="relative h-24 w-24">
-                  <Image
-                    src={assetPath("/images/flowers/flower-1.png")}
-                    alt=""
-                    fill
-                    sizes="96px"
-                    className="object-contain"
-                  />
-                </div>
-                <p className="mt-2 font-serif text-[1.15rem] text-[#5B4C3E]">
-                  Pingu &amp; {recipientName} · {year}
+              <div className="h-[225px] flex flex-col items-center justify-center text-center">
+                <p className="font-script text-[1.7rem] text-[#5A3222]">
+                  For {recipientName} · {year}
                 </p>
               </div>
             ) : (
@@ -211,182 +430,280 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
                 voiceVariant="pinga"
                 showBubbleOnlyOnTap
                 speechQuotes={[
-                  "Noot noot! This is the first page of our 2027 memory book!",
-                  "Click Next page to flip through our photos.",
-                  "Happy New Year 2027, Helena!",
+                  "Noot noot! Made with love for Helena!",
+                  "Flip the pages to see our handmade notes & photos!",
+                  "Happy New Year 2027, My Jinjiiii !",
                 ]}
-                heightClassName="h-[225px] sm:h-[250px]"
-                maxWidthClassName="max-w-[300px]"
+                heightClassName="h-[225px]"
+                maxWidthClassName="max-w-[270px]"
               />
             )}
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-[#EFE6D6] text-[12px] text-[#7A6C5D]">
-            <span>{page.locationLabel}</span>
+          <div className="flex items-center justify-between pt-2 border-t border-[#7B4F2C]/25 text-[12px] font-medium text-[#4D301A]">
+            <span>{p1Photo?.caption ?? page.locationLabel}</span>
             <span>Pg. 1</span>
           </div>
         </div>
       );
     }
 
+    // PAGE 2 LEFT: "things I ♥ about you" interactive crimson mini-envelopes (Ref frame 00:10)
     if (pageIdx === 1) {
       return (
-        <div className="h-full p-7 sm:p-9 md:pr-11 flex flex-col justify-between gap-5 bg-[#FFFDF8]">
-          <div>
-            <p className="text-[12px] font-medium text-[#75685A]">
-              {page.dateLabel}
-            </p>
-            <h2 className="mt-1.5 font-serif text-[2rem] sm:text-[2.3rem] font-normal leading-[1.12] tracking-[-0.015em] text-[#2B241E]">
-              {page.title}
-            </h2>
+        <div className="kraft-paper h-full px-6 sm:px-8 md:pr-12 py-6 flex flex-col justify-between gap-3">
+          {/* Handmade pink paper oval labels */}
+          <div className="flex items-center justify-center gap-3 pt-1">
+            <span className="rounded-full bg-[#F6B1C8] px-4 py-1 font-script text-[1.45rem] leading-none text-[#4C1829] shadow-xs -rotate-3 border border-[#E58EAD]">
+              things
+            </span>
+            <span className="rounded-full bg-[#F6B1C8] px-3.5 py-1 font-script text-[1.45rem] leading-none text-[#4C1829] shadow-xs rotate-3 border border-[#E58EAD]">
+              I
+            </span>
+            <HeartIcon className="w-5 h-5 text-[#C82233]" />
+            <span className="rounded-full bg-[#F6B1C8] px-4 py-1 font-script text-[1.45rem] leading-none text-[#4C1829] shadow-xs -rotate-2 border border-[#E58EAD]">
+              about you
+            </span>
           </div>
 
-          <button
-            type="button"
-            disabled={isLeafClone}
-            onClick={() => setSelectedPhoto(primaryPhoto)}
-            aria-label={`Enlarge photo ${primaryPhoto.caption}`}
-            className="group relative w-full max-w-[355px] mx-auto rounded-[6px] bg-white p-2.5 pb-5 shadow-[0_12px_28px_rgba(70,52,38,0.12)] border border-[#EAE2D3] -rotate-1 transition-transform duration-300 hover:rotate-0 text-left cursor-pointer"
-          >
-            <span
-              aria-hidden="true"
-              className="washi-tape absolute -top-2.5 left-1/2 -translate-x-1/2 h-4 w-16 rounded-[1px]"
-            />
-            <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2ECE1]">
-              <Image
-                src={primaryPhoto.src}
-                alt={primaryPhoto.caption}
-                fill
-                loading="eager"
-                sizes="(max-width: 768px) 84vw, 420px"
-                className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-              />
-            </div>
-            <div className="mt-3 flex items-baseline justify-between gap-2 px-1">
-              <span className="font-serif text-[1rem] text-[#3F352B]">
-                {primaryPhoto.caption}
-              </span>
-              <span className="text-[11px] text-[#7E7061]">
-                {primaryPhoto.dateLabel}
-              </span>
-            </div>
-          </button>
+          {/* 6 Interactive Crimson Paper Mini-Envelopes */}
+          <div className="grid grid-cols-2 gap-3 my-auto">
+            {MINI_ENVELOPE_NOTES.map((note, idx) => {
+              const isOpen = openEnvelopeIdx === idx;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  disabled={isLeafClone}
+                  onClick={() => handleToggleEnvelope(idx)}
+                  aria-expanded={isOpen}
+                  aria-label={`Open red envelope ${idx + 1}`}
+                  className="group relative h-[96px] rounded-[6px] bg-[#C92334] text-left shadow-[0_6px_14px_rgba(68,26,18,0.28)] border border-[#A01A28] overflow-hidden transition-transform duration-200 hover:-translate-y-0.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFFDF8]"
+                >
+                  {/* Envelope triangular flap */}
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-x-0 top-0 h-11 bg-[#B31C2B] transition-opacity duration-200 ${
+                      isOpen ? "opacity-20" : "opacity-100"
+                    }`}
+                    style={{ clipPath: "polygon(0 0, 100% 0, 50% 100%)" }}
+                  />
 
-          <div className="flex items-center justify-between pt-3 border-t border-[#EFE6D6] text-[12px] text-[#7A6C5D]">
-            <span>{page.locationLabel}</span>
+                  {isOpen ? (
+                    <div className="relative z-10 h-full w-full bg-[#FFF9EC] p-2.5 flex items-center justify-center text-center border-2 border-[#C92334] rounded-[5px]">
+                      <p className="font-script text-[1.08rem] leading-tight text-[#3E241C]">
+                        {note}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="relative z-10 h-full w-full flex flex-col items-center justify-center gap-1 text-[#FFDDE1]">
+                      <HeartIcon className="w-4 h-4 text-[#780E1A] drop-shadow-xs transition-transform duration-200 group-hover:scale-125" />
+                      <span className="text-[10.5px] font-medium text-[#FFE6EA]/90">
+                        Tap to open
+                      </span>
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center justify-between pt-2 border-t border-[#7B4F2C]/25 text-[12px] font-medium text-[#4D301A]">
+            <span>Tap any red envelope</span>
             <span>Pg. 3</span>
           </div>
         </div>
       );
     }
 
+    // PAGE 3 LEFT: "Miss You ♥" Clock + "What I Love" Puzzle Heart (Ref frames 00:24 & 00:42)
     if (pageIdx === 2) {
       return (
-        <div className="h-full p-7 sm:p-9 md:pr-11 flex flex-col justify-between gap-5 bg-[#FFFDF8]">
-          <div>
-            <p className="text-[12px] font-medium text-[#75685A]">
-              {page.dateLabel}
-            </p>
-            <h2 className="mt-1.5 font-serif text-[2rem] sm:text-[2.3rem] font-normal leading-[1.12] tracking-[-0.015em] text-[#2B241E]">
-              {page.title}
-            </h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-[#4F443A]">
-              {page.story}
-            </p>
-          </div>
-
-          {/* Vintage 2027 Keepsake Ticket Stub */}
-          <div className="rounded-[10px] border border-dashed border-[#BDAF95] bg-[#F8F0DE] px-5 py-4 flex items-center justify-between gap-4">
-            <div>
-              <p className="text-[12px] font-semibold tracking-[0.06em] text-[#5F4E3B]">
-                {scrapbook.ticketTitle}
+        <div className="kraft-paper h-full px-6 sm:px-8 md:pr-12 py-6 flex flex-col justify-between gap-3">
+          {/* Top Half: Iconic "Miss You" All-the-Time Clock */}
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-col items-start">
+              <p className="font-script text-[1.85rem] leading-none text-[#A31B2E]">
+                Miss You ♥
               </p>
-              <p className="mt-1 font-serif text-[1rem] text-[#3F3428]">
-                {scrapbook.ticketMeta}
+              <p className="mt-2 font-script text-[1.28rem] leading-tight text-[#4A2918]">
+                All the time,
+                <br />
+                every hour.
               </p>
             </div>
-            <HeartIcon className="w-5 h-5 shrink-0 text-[#B86A75]" />
+
+            {/* White clock face with black rim & "I miss you" around every hour */}
+            <div className="relative h-[168px] w-[168px] shrink-0 rounded-full bg-[#FFFDF9] border-[5px] border-[#1F1A18] shadow-[0_8px_18px_rgba(52,28,16,0.28)]">
+              {CLOCK_POSITIONS.map((pos, idx) => (
+                <span
+                  key={idx}
+                  style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 text-[7px] font-medium leading-none text-[#3C6A8C] whitespace-nowrap select-none"
+                >
+                  I miss you
+                </span>
+              ))}
+              {/* Hour hand */}
+              <span
+                aria-hidden="true"
+                className="absolute left-1/2 bottom-1/2 w-[4px] h-[40px] -translate-x-1/2 origin-bottom rounded-full bg-[#1F1A18]"
+              />
+              {/* Minute hand */}
+              <span
+                aria-hidden="true"
+                className="absolute left-1/2 top-1/2 h-[3.5px] w-[46px] -translate-y-1/2 origin-left rounded-full bg-[#1F1A18]"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#C82233]"
+              />
+            </div>
           </div>
 
-          <div className="rounded-[6px] bg-[#FAF0BC] px-4 py-3.5 shadow-[0_6px_16px_rgba(95,78,36,0.1)] border border-[#EAD992] -rotate-1">
-            <p className="font-script text-[1.28rem] leading-snug text-[#463B25]">
-              {page.handwrittenNote}
+          {/* Bottom Half: "What I Love:" Multi-Tone Puzzle Heart + 4x "- You" Legend */}
+          <div className="rounded-[12px] bg-[#C6956C]/55 border border-[#8E5D36]/30 px-4 py-3.5">
+            <p className="font-script text-[1.6rem] leading-none text-[#2D1A12] mb-2">
+              What I Love:
             </p>
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                disabled={isLeafClone}
+                onClick={handleTapHeart}
+                aria-label="Tap heart puzzle"
+                className="cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFFDF8] rounded-xl"
+              >
+                <PuzzleHeartSvg popped={heartPopped} />
+              </button>
+
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 pr-1">
+                {[
+                  { color: "#D82C65", label: "You" },
+                  { color: "#F86279", label: "You" },
+                  { color: "#8C485B", label: "You" },
+                  { color: "#7D1829", label: "You" },
+                ].map((swatch, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <span
+                      style={{ backgroundColor: swatch.color }}
+                      className="h-4 w-4 rounded-[2px] border border-black/20 shadow-xs shrink-0"
+                    />
+                    <span className="font-script text-[1.3rem] leading-none text-[#2D1A12]">
+                      - {swatch.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-[#EFE6D6] text-[12px] text-[#7A6C5D]">
-            <span>{page.locationLabel}</span>
+          <div className="flex items-center justify-between pt-2 border-t border-[#7B4F2C]/25 text-[12px] font-medium text-[#4D301A]">
+            <span>{p2Photo ? "Handmade with heart" : page.locationLabel}</span>
             <span>Pg. 5</span>
           </div>
         </div>
       );
     }
 
-    // Page 4 Left (Index 3): Finale featured photo + 4-frame contact strip
+    // PAGE 4 LEFT: Finale photo + 4 mini photos + interactive "Only We Understand" pockets (Ref frame 00:44)
     return (
-      <div className="h-full p-7 sm:p-9 md:pr-11 flex flex-col justify-between gap-5 bg-[#FFFDF8]">
-        <div>
-          <p className="text-[12px] font-medium text-[#75685A]">
-            {page.dateLabel}
-          </p>
-          <h2 className="mt-1.5 font-serif text-[2rem] sm:text-[2.3rem] font-normal leading-[1.12] tracking-[-0.015em] text-[#2B241E]">
-            {page.title}
-          </h2>
-        </div>
+      <div className="kraft-paper h-full px-6 sm:px-8 md:pr-12 py-6 flex flex-col justify-between gap-3">
+        {/* Main finale photo in red-bordered handmade craft mat */}
+        {p4Photo ? (
+          <button
+            type="button"
+            disabled={isLeafClone}
+            onClick={() => setSelectedPhoto(p4Photo)}
+            aria-label={`Enlarge photo ${p4Photo.caption}`}
+            className="group relative w-full max-w-[270px] mx-auto rounded-[5px] bg-[#FFFDF8] p-2 pb-3 shadow-[0_8px_18px_rgba(56,30,16,0.24)] border-2 border-[#C82838] -rotate-1 transition-transform duration-300 hover:rotate-0 text-left cursor-pointer"
+          >
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F2ECE1]">
+              <Image
+                src={p4Photo.src}
+                alt={p4Photo.caption}
+                fill
+                loading="eager"
+                sizes="300px"
+                className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+            </div>
+            <p className="mt-1.5 text-center font-script text-[1.12rem] leading-none text-[#4A251B]">
+              {p4Photo.caption}
+            </p>
+          </button>
+        ) : null}
 
-        <button
-          type="button"
-          disabled={isLeafClone}
-          onClick={() => setSelectedPhoto(primaryPhoto)}
-          aria-label={`Enlarge photo ${primaryPhoto.caption}`}
-          className="group relative w-full max-w-[310px] mx-auto rounded-[6px] bg-white p-2 pb-4 shadow-[0_12px_28px_rgba(70,52,38,0.12)] border border-[#EAE2D3] rotate-1 transition-transform duration-300 hover:rotate-0 text-left cursor-pointer"
-        >
-          <span
-            aria-hidden="true"
-            className="washi-tape absolute -top-2.5 left-1/2 -translate-x-1/2 h-4 w-16 rounded-[1px]"
-          />
-          <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2ECE1]">
-            <Image
-              src={primaryPhoto.src}
-              alt={primaryPhoto.caption}
-              fill
-              loading="eager"
-              sizes="(max-width: 768px) 84vw, 320px"
-              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-            />
-          </div>
-          <p className="mt-2 text-center font-serif text-[0.94rem] text-[#453A30]">
-            {primaryPhoto.caption}
-          </p>
-        </button>
-
-        {/* Mini 4-memory film strip preview */}
+        {/* 4 Unique Mini Contact Strip Photos (memory-11..14) */}
         <div className="grid grid-cols-4 gap-2 w-full max-w-[310px] mx-auto">
-          {[memories[0], memories[4], memories[6], memories[9]]
-            .filter(Boolean)
-            .map((photo) => (
-              <button
-                key={photo.id}
-                type="button"
-                disabled={isLeafClone}
-                onClick={() => setSelectedPhoto(photo)}
-                aria-label={`View photo ${photo.caption}`}
-                className="relative aspect-square overflow-hidden rounded-[4px] border border-[#E4D9C7] bg-[#F2ECE1] transition-transform duration-200 hover:scale-105 cursor-pointer"
-              >
-                <Image
-                  src={photo.src}
-                  alt={photo.caption}
-                  fill
-                  loading="eager"
-                  sizes="90px"
-                  className="object-cover object-[50%_22%]"
-                />
-              </button>
-            ))}
+          {p4Strip.map((photo) => (
+            <button
+              key={photo.id}
+              type="button"
+              disabled={isLeafClone}
+              onClick={() => setSelectedPhoto(photo)}
+              aria-label={`View photo ${photo.caption}`}
+              className="relative aspect-square overflow-hidden rounded-[4px] border-2 border-[#FFFDF8] bg-[#F2ECE1] shadow-sm transition-transform duration-200 hover:scale-105 cursor-pointer"
+            >
+              <Image
+                src={photo.src}
+                alt={photo.caption}
+                fill
+                loading="eager"
+                sizes="85px"
+                className="object-cover object-[50%_22%]"
+              />
+            </button>
+          ))}
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-[#EFE6D6] text-[12px] text-[#7A6C5D]">
-          <span>{page.locationLabel}</span>
+        {/* Interactive "Only We Understand" grey heart pockets with pull-up yellow notes (Ref 00:44) */}
+        <div>
+          <p className="font-script text-[1.22rem] leading-none text-[#3B2114] mb-1 text-center">
+            Only We Understand (tap a pocket)
+          </p>
+          <div className="grid grid-cols-3 gap-2.5">
+            {SECRET_POCKET_NOTES.map((item, idx) => {
+              const isPulled = openPocketIdx === idx;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  disabled={isLeafClone}
+                  onClick={() => handleTogglePocket(idx)}
+                  aria-expanded={isPulled}
+                  aria-label={`Pull out note ${item.title}`}
+                  className="relative h-[116px] flex flex-col justify-end cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFFDF8] rounded-[4px]"
+                >
+                  {/* Yellow slip sliding cleanly upward out of the grey pocket */}
+                  <div
+                    className={`absolute inset-x-1.5 rounded-t-[4px] bg-[#FAF0A8] border border-[#DFCE6E] px-1.5 py-1 text-center shadow-xs transition-all duration-300 ${
+                      isPulled
+                        ? "bottom-[50px] h-[64px] z-20 shadow-md"
+                        : "bottom-[42px] h-[34px] z-0"
+                    }`}
+                  >
+                    <p className="font-script text-[0.94rem] font-semibold leading-none text-[#4A3918]">
+                      {item.title}
+                    </p>
+                    {isPulled ? (
+                      <p className="mt-1 text-[9.5px] leading-tight text-[#4D3B1A]">
+                        {item.body}
+                      </p>
+                    ) : null}
+                  </div>
+                  {/* Grey paper pocket with crimson heart */}
+                  <div className="relative z-10 h-[52px] w-full rounded-[4px] bg-[#9FA4A8] border border-[#7E8387] shadow-[0_4px_10px_rgba(44,26,14,0.25)] flex items-center justify-center">
+                    <HeartIcon className="w-5 h-5 text-[#D82334]" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between pt-2 border-t border-[#7B4F2C]/25 text-[12px] font-medium text-[#4D301A]">
+          <span>Chapter {year}</span>
           <span>Pg. 7</span>
         </div>
       </div>
@@ -394,58 +711,93 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
   };
 
   /**
-   * Renders the RIGHT page of any spread (0..3).
+   * RIGHT PAGE OF EACH KRAFT-PAPER SPREAD (0..3)
    */
   const renderRightPage = (pageIdx: number, isLeafClone = false) => {
-    const page = pages[pageIdx];
-    const primaryPhoto = memories[page.primaryPhotoIndex] ?? memories[0];
-    const secondaryPhoto = memories[page.secondaryPhotoIndex] ?? memories[1];
+    const p1Photo = memories[4]; // memory-5.jpg
+    const p2Photo = memories[5]; // memory-6.jpg
+    const p2CamPhoto = memories[6]; // memory-7.jpg
+    const p3PhotoA = memories[7]; // memory-8.jpg
+    const p3PhotoB = memories[8]; // memory-9.jpg
 
+    // PAGE 1 RIGHT: Hot-pink "I love you" cutout spread + memory-5 + January 2027 circled date (Ref 00:04 & 00:06)
     if (pageIdx === 0) {
       return (
-        <div className="h-full p-7 sm:p-9 md:pl-11 flex flex-col justify-between gap-5 bg-[#FCF8EF]">
-          <div>
-            <p className="text-[12px] font-medium text-[#75685A]">
-              First keepsake photo
-            </p>
-            <h3 className="mt-1 font-serif text-[1.75rem] font-normal leading-tight text-[#2B241E]">
-              {page.title}
-            </h3>
-          </div>
-
-          <button
-            type="button"
-            disabled={isLeafClone}
-            onClick={() => setSelectedPhoto(primaryPhoto)}
-            aria-label={`Enlarge photo ${primaryPhoto.caption}`}
-            className="group relative w-full max-w-[335px] mx-auto rounded-[5px] bg-white p-2 pb-4 shadow-[0_12px_26px_rgba(70,52,38,0.12)] border border-[#EAE2D3] rotate-1 transition-transform duration-300 hover:rotate-0 text-left cursor-pointer"
-          >
-            <span
-              aria-hidden="true"
-              className="washi-tape absolute -top-2.5 left-1/2 -translate-x-1/2 h-4 w-16 rounded-[1px]"
-            />
-            <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2ECE1]">
-              <Image
-                src={primaryPhoto.src}
-                alt={primaryPhoto.caption}
-                fill
-                loading="eager"
-                sizes="(max-width: 768px) 84vw, 420px"
-                className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-              />
+        <div className="kraft-paper h-full px-6 sm:px-8 md:pl-12 py-6 flex flex-col justify-between gap-3">
+          {/* Glued Hot-Pink Scrapbook Sheet with "I love you" magazine cutouts */}
+          <div className="rounded-[10px] bg-[#EC4D91] px-4 py-3.5 shadow-[0_8px_18px_rgba(68,26,38,0.24)] border border-[#D43A7C]">
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {CUTOUT_I_LOVE_YOU.map((item, i) => (
+                <CutoutLetter
+                  key={`ily-${i}`}
+                  {...item}
+                  sizeClass="h-8 w-7 sm:h-9 sm:w-8 text-[1.2rem] sm:text-[1.35rem]"
+                />
+              ))}
             </div>
-            <p className="mt-2.5 text-center font-serif text-[0.98rem] text-[#453A30]">
-              {primaryPhoto.caption}
-            </p>
-          </button>
-
-          <div className="rounded-[5px] bg-[#FAF0BC] px-4 py-3.5 shadow-[0_6px_16px_rgba(95,78,36,0.1)] border border-[#EAD992] -rotate-1">
-            <p className="font-script text-[1.26rem] leading-snug text-[#463B25]">
-              {page.handwrittenNote}
-            </p>
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-[#EAE0CE] text-[12px] text-[#7A6C5D]">
+          {/* First featured couple photo taped onto kraft page */}
+          {p1Photo ? (
+            <button
+              type="button"
+              disabled={isLeafClone}
+              onClick={() => setSelectedPhoto(p1Photo)}
+              aria-label={`Enlarge photo ${p1Photo.caption}`}
+              className="group relative w-full max-w-[330px] mx-auto rounded-[5px] bg-[#FFFDF8] p-2.5 pb-4 shadow-[0_10px_22px_rgba(58,32,16,0.24)] border border-[#E8DEC8] rotate-1 transition-transform duration-300 hover:rotate-0 text-left cursor-pointer"
+            >
+              <span
+                aria-hidden="true"
+                className="washi-tape absolute -top-2.5 left-1/2 -translate-x-1/2 h-4 w-16 rounded-[1px]"
+              />
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2ECE1]">
+                <Image
+                  src={p1Photo.src}
+                  alt={p1Photo.caption}
+                  fill
+                  loading="eager"
+                  sizes="330px"
+                  className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+              </div>
+              <p className="mt-2 text-center font-script text-[1.18rem] leading-none text-[#4A2C1D]">
+                {p1Photo.caption}
+              </p>
+            </button>
+          ) : null}
+
+          {/* Mini handmade "January 2027" calendar strip with circled 1 (Ref 00:06) */}
+          <div className="rounded-[8px] bg-[#FFFDF8] p-3 border-2 border-[#F59DB9] shadow-[0_6px_14px_rgba(64,34,20,0.18)]">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <span className="rounded bg-[#D8344B] px-2 py-0.5 font-script text-[1rem] leading-none text-white">
+                New chapter starts
+              </span>
+              <span className="font-script text-[1.15rem] leading-none text-[#8F2A44]">
+                January {year}
+              </span>
+            </div>
+            <div className="grid grid-cols-7 gap-1 text-center font-script text-[1.05rem] text-[#2B241E]">
+              {["F", "S", "S", "M", "T", "W", "T"].map((d, idx) => (
+                <span key={`d-${idx}`} className="text-[10px] font-sans font-semibold text-[#7A6154]">
+                  {d}
+                </span>
+              ))}
+              {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+                <span
+                  key={day}
+                  className={`inline-flex h-6 w-6 mx-auto items-center justify-center rounded-full ${
+                    day === 1
+                      ? "border-2 border-[#C82233] font-bold text-[#C82233]"
+                      : ""
+                  }`}
+                >
+                  {day}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-2 border-t border-[#7B4F2C]/25 text-[12px] font-medium text-[#4D301A]">
             <span>{recipientName} · {year}</span>
             <span>Pg. 2</span>
           </div>
@@ -453,65 +805,87 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
       );
     }
 
+    // PAGE 2 RIGHT: "my love for you grows everyday" + 3 Pink Paper Heart Flowers + Photos (Ref 00:12)
     if (pageIdx === 1) {
       return (
-        <div className="h-full p-7 sm:p-9 md:pl-11 flex flex-col justify-between gap-5 bg-[#FCF8EF]">
-          <div>
-            <p className="text-[15px] leading-[1.7] text-[#463C32]">
-              {page.story}
-            </p>
-            <div className="mt-4 rounded-[6px] bg-[#FAF0BC] px-4 py-3.5 shadow-[0_6px_16px_rgba(95,78,36,0.1)] border border-[#EAD992] rotate-1">
-              <p className="font-script text-[1.26rem] leading-snug text-[#463B25]">
-                {page.handwrittenNote}
-              </p>
-            </div>
+        <div className="kraft-paper h-full px-6 sm:px-8 md:pl-12 pt-6 pb-4 flex flex-col justify-between gap-2 overflow-hidden">
+          <p className="font-script text-[1.72rem] leading-tight text-[#2B1A12] text-center">
+            my love for you grows everyday
+          </p>
+
+          {/* Featured photo memory-6 + compact digicam memory-7 side by side */}
+          <div className="grid grid-cols-1 sm:grid-cols-[1.05fr_0.95fr] gap-3 items-center my-auto">
+            {p2Photo ? (
+              <button
+                type="button"
+                disabled={isLeafClone}
+                onClick={() => setSelectedPhoto(p2Photo)}
+                aria-label={`Enlarge photo ${p2Photo.caption}`}
+                className="group relative rounded-[5px] bg-[#FFFDF8] p-2 pb-3.5 shadow-[0_8px_18px_rgba(58,32,16,0.22)] border border-[#EAE0CF] -rotate-2 transition-transform duration-300 hover:rotate-0 text-left cursor-pointer"
+              >
+                <span
+                  aria-hidden="true"
+                  className="washi-tape absolute -top-2 left-1/2 -translate-x-1/2 h-3.5 w-12 rounded-[1px]"
+                />
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2ECE1]">
+                  <Image
+                    src={p2Photo.src}
+                    alt={p2Photo.caption}
+                    fill
+                    loading="eager"
+                    sizes="220px"
+                    className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-[1.04]"
+                  />
+                </div>
+                <p className="mt-1.5 text-center font-script text-[1rem] leading-none text-[#4A2C1D]">
+                  {p2Photo.caption}
+                </p>
+              </button>
+            ) : null}
+
+            {/* Compact silver digicam showing memory-7 */}
+            {p2CamPhoto ? (
+              <button
+                type="button"
+                disabled={isLeafClone}
+                onClick={triggerDigicamShutter}
+                aria-label="Click digital camera shutter for snapshot flash"
+                className="rounded-[14px] bg-gradient-to-b from-[#E0DBD1] via-[#CCC6BA] to-[#B5AEA1] p-2.5 text-left shadow-[0_10px_20px_rgba(48,30,18,0.28)] border border-white/70 active:scale-[0.98] cursor-pointer"
+              >
+                <div className="flex items-center justify-between px-0.5 pb-1.5 text-[9px] font-semibold tracking-[0.12em] text-[#453F38]">
+                  <span>HELENA CAM</span>
+                  <span className="h-2 w-2 rounded-full bg-[#C94F5E]" />
+                </div>
+                <div className="relative aspect-[4/3] overflow-hidden rounded-[5px] bg-[#1D1B1A] ring-2 ring-[#3B3632]">
+                  <Image
+                    src={p2CamPhoto.src}
+                    alt={p2CamPhoto.caption}
+                    fill
+                    loading="eager"
+                    sizes="180px"
+                    className={`object-cover object-[50%_25%] transition-opacity duration-200 ${
+                      digicamFlash ? "opacity-35" : "opacity-95"
+                    }`}
+                  />
+                  <span className="absolute bottom-1 right-1.5 rounded bg-black/55 px-1 py-0.5 text-[8.5px] font-mono text-[#FCE9C5]">
+                    01.01.{year}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-center font-script text-[0.98rem] leading-none text-[#3C332B]">
+                  {p2CamPhoto.caption}
+                </p>
+              </button>
+            ) : null}
           </div>
 
-          {/* Interactive Compact Silver Digital Camera Preview */}
-          <button
-            type="button"
-            disabled={isLeafClone}
-            onClick={triggerDigicamShutter}
-            aria-label="Click digital camera shutter for snapshot flash"
-            className="w-full rounded-[16px] bg-gradient-to-b from-[#DDD8CE] via-[#CCC6BA] to-[#B7B0A3] p-3.5 text-left shadow-[0_12px_26px_rgba(52,43,34,0.18)] border border-white/65 active:scale-[0.99] cursor-pointer"
-          >
-            <div className="flex items-center justify-between px-1 pb-2 text-[10px] font-medium tracking-[0.14em] text-[#453F38]">
-              <span>Helena Cam 27</span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#C94F5E]" />
-                <span>{secondaryPhoto.dateLabel}</span>
-              </span>
-            </div>
+          {/* 3 Growing Layered Pink Heart-Flowers rising up the bottom of the kraft page */}
+          <div className="flex items-end justify-around pt-1 -mb-4">
+            <PaperHeartFlower stemHeight={58} leafSide="left" />
+            <PaperHeartFlower stemHeight={92} leafSide="both" />
+            <PaperHeartFlower stemHeight={122} leafSide="right" />
+          </div>
 
-            <div className="grid grid-cols-[1.48fr_0.52fr] gap-3 items-center">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-[6px] bg-[#1D1B1A] ring-2 ring-[#3B3632]">
-                <Image
-                  src={secondaryPhoto.src}
-                  alt={secondaryPhoto.caption}
-                  fill
-                  loading="eager"
-                  sizes="220px"
-                  className={`object-cover transition-opacity duration-200 ${
-                    digicamFlash ? "opacity-40" : "opacity-95"
-                  }`}
-                />
-                <span className="absolute bottom-1.5 right-2 rounded bg-black/55 px-1.5 py-0.5 text-[10px] font-mono text-[#FCE9C5]">
-                  01.01.{year}
-                </span>
-              </div>
-
-              <div className="flex flex-col items-center justify-center gap-2">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E8E3D9] shadow-inner border border-[#9E968A]">
-                  <div className="h-5 w-5 rounded-full bg-[#C8C1B4] border border-[#8E867A]" />
-                </div>
-                <span className="text-[10px] font-medium text-[#4B443C]">
-                  Snap
-                </span>
-              </div>
-            </div>
-          </button>
-
-          <div className="flex items-center justify-between pt-3 border-t border-[#EAE0CE] text-[12px] text-[#7A6C5D]">
+          <div className="relative z-10 flex items-center justify-between pt-2 border-t border-[#7B4F2C]/25 text-[12px] font-medium text-[#4D301A] bg-[#D3A67F]/85">
             <span>{recipientName} · {year}</span>
             <span>Pg. 4</span>
           </div>
@@ -519,18 +893,20 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
       );
     }
 
+    // PAGE 3 RIGHT: Pair of tilted polaroids (memory-8 & memory-9 Pingu plushie!) + "The Little Things" red-bordered slips (Ref 00:56)
     if (pageIdx === 2) {
       return (
-        <div className="h-full p-7 sm:p-9 md:pl-11 flex flex-col justify-between gap-5 bg-[#FCF8EF]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-            {[primaryPhoto, secondaryPhoto].map((photo, idx) => (
+        <div className="kraft-paper h-full px-6 sm:px-8 md:pl-12 py-6 flex flex-col justify-between gap-3">
+          {/* Dual real polaroids with pink washi tape */}
+          <div className="grid grid-cols-2 gap-3.5 pt-1">
+            {[p3PhotoA, p3PhotoB].filter(Boolean).map((photo, idx) => (
               <button
                 key={photo.id}
                 type="button"
                 disabled={isLeafClone}
                 onClick={() => setSelectedPhoto(photo)}
                 aria-label={`Enlarge photo ${photo.caption}`}
-                className={`group relative rounded-[4px] bg-white p-2 pb-5 shadow-[0_10px_22px_rgba(70,52,38,0.12)] border border-[#EAE2D3] transition-transform duration-300 hover:rotate-0 text-left cursor-pointer ${
+                className={`group relative rounded-[4px] bg-[#FFFDF8] p-2 pb-4 shadow-[0_8px_18px_rgba(58,32,16,0.24)] border border-[#EAE2D3] transition-transform duration-300 hover:rotate-0 text-left cursor-pointer ${
                   idx === 0 ? "-rotate-2" : "rotate-2"
                 }`}
               >
@@ -548,37 +924,33 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
                     className="object-cover object-[50%_20%] transition-transform duration-500 group-hover:scale-[1.04]"
                   />
                 </div>
-                <p className="mt-2.5 text-center font-serif text-[0.86rem] leading-tight text-[#4C4136]">
+                <p className="mt-1.5 text-center font-script text-[1rem] leading-tight text-[#4A2C1D]">
                   {photo.caption}
                 </p>
               </button>
             ))}
           </div>
 
-          {/* Pressed flower botanical keepsake corner */}
-          <div className="rounded-[14px] bg-[#FFFDF8] px-5 py-4 border border-[#E8DEC9] flex items-center gap-4">
-            <div className="relative h-16 w-16 shrink-0">
-              <Image
-                src={assetPath("/images/flowers/flower-2.png")}
-                alt="Pressed rose keepsake for Helena"
-                fill
-                loading="eager"
-                sizes="64px"
-                className="object-contain"
-              />
-            </div>
-            <div>
-              <p className="font-serif text-[1.12rem] text-[#2B241E]">
-                Flowers that never fade
-              </p>
-              <p className="mt-0.5 text-[13px] leading-relaxed text-[#5F5347]">
-                Pressed right into this page as a warm reminder whenever you
-                miss me.
-              </p>
+          {/* "The Little Things" red-bordered handmade paper slips (Ref 00:56) */}
+          <div className="space-y-2">
+            <p className="font-script text-[1.45rem] leading-none text-[#7E1725] text-center">
+              The Little Things
+            </p>
+            <div className="space-y-2">
+              {LITTLE_THINGS_NOTES.map((text, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-[4px] bg-[#FFFDF8] px-3 py-2 border-[3px] border-[#C92334] shadow-[0_4px_10px_rgba(62,28,16,0.18)]"
+                >
+                  <p className="font-script text-[1.06rem] leading-snug text-[#352218]">
+                    {text}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-[#EAE0CE] text-[12px] text-[#7A6C5D]">
+          <div className="flex items-center justify-between pt-2 border-t border-[#7B4F2C]/25 text-[12px] font-medium text-[#4D301A]">
             <span>{recipientName} · {year}</span>
             <span>Pg. 6</span>
           </div>
@@ -586,41 +958,54 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
       );
     }
 
-    // Page 4 Right (Index 3): Closing Promise & Restart Book
+    // PAGE 4 RIGHT: Iconic White "L-O-V-E" Acrostic Sheet on Kraft Paper (Ref 01:00)
     return (
-      <div className="h-full p-7 sm:p-9 md:pl-11 flex flex-col justify-between gap-6 bg-[#FCF8EF]">
-        <div>
-          <p className="text-[12px] font-medium text-[#75685A]">
-            Closing note
-          </p>
-          <h3 className="mt-1.5 font-serif text-[1.95rem] font-normal leading-tight text-[#2B241E]">
-            For the pages still to come
-          </h3>
-          <p className="mt-4 text-[15px] leading-[1.75] text-[#463C32]">
-            {page.story}
-          </p>
-        </div>
+      <div className="kraft-paper h-full px-6 sm:px-8 md:pl-12 py-6 flex flex-col justify-between gap-4">
+        {/* Glued crisp white paper sheet with pink vertical L-O-V-E strip */}
+        <div className="relative flex-1 rounded-[6px] bg-[#FFFDF9] px-6 py-6 shadow-[0_10px_24px_rgba(58,32,16,0.24)] border border-[#E5D7C2] flex flex-col justify-between">
+          <div className="flex items-center justify-between text-[#C92334]">
+            <HeartIcon className="w-3.5 h-3.5" />
+            <span className="font-script text-[1.15rem] text-[#8E2A3B]">
+              For my dearest {recipientName}
+            </span>
+            <HeartIcon className="w-3.5 h-3.5" />
+          </div>
 
-        <div className="rounded-[14px] bg-[#FAF2D6] px-6 py-5 border border-[#E8DCBA] shadow-[0_8px_20px_rgba(92,77,50,0.08)]">
-          <p className="font-script text-[1.4rem] leading-snug text-[#463B25]">
-            {page.handwrittenNote}
-          </p>
-          <div className="mt-4 pt-3 border-t border-[#E5D7AE] flex items-center justify-between">
-            <span className="font-serif text-[1.08rem] font-medium text-[#24422C]">
-              {senderShortName}
+          {/* Vertical L-O-V-E acrostic block */}
+          <div className="my-auto py-3 space-y-2.5">
+            {[
+              { letter: "L", rest: "ove you" },
+              { letter: "O", rest: "nly you" },
+              { letter: "V", rest: "ery much" },
+              { letter: "E", rest: "very day more and more" },
+            ].map((row, idx) => (
+              <div key={idx} className="flex items-center gap-2.5">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] bg-[#F59DB9] font-serif text-[1.7rem] font-bold text-[#2B181E] shadow-xs border border-[#E480A1]">
+                  {row.letter}
+                </span>
+                <span className="font-script text-[1.6rem] sm:text-[1.75rem] leading-none text-[#2B201A]">
+                  {row.rest}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-3 border-t border-[#EFE4D4] flex items-center justify-between gap-3">
+            <span className="font-script text-[1.35rem] text-[#24422C]">
+              {senderShortName} ♥
             </span>
             <button
               type="button"
               disabled={isLeafClone}
               onClick={() => turnToPage(0)}
-              className="text-[12.5px] font-medium text-[#7D2F3B] underline underline-offset-4 hover:text-[#24422C] transition-colors cursor-pointer"
+              className="text-[12.5px] font-medium text-[#A4243B] underline underline-offset-4 hover:text-[#24422C] transition-colors cursor-pointer"
             >
               Back to page 1
             </button>
           </div>
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-[#EAE0CE] text-[12px] text-[#7A6C5D]">
+        <div className="flex items-center justify-between pt-2 border-t border-[#7B4F2C]/25 text-[12px] font-medium text-[#4D301A]">
           <span>{recipientName} · {year}</span>
           <span>Pg. 8</span>
         </div>
@@ -628,13 +1013,13 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
     );
   };
 
-  // Determine what sits underneath during a 3D desktop page flip
+  // Underlying pages during 3D desktop flip
   const baseLeftIdx =
     flipState && flipState.direction === "prev" ? flipState.to : currentPage;
   const baseRightIdx =
     flipState && flipState.direction === "next" ? flipState.to : currentPage;
 
-  // Determine front & back faces of the physically turning 3D leaf
+  // Front & back faces of the physically turning 3D leaf
   const leafFrontIdx = flipState
     ? flipState.direction === "next"
       ? flipState.from
@@ -654,97 +1039,108 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
   return (
     <div className="animate-gentle-reveal w-full">
       {/* Clean Top Bar */}
-      <div className="flex items-center justify-between gap-4 mb-8">
+      <div className="flex items-center justify-between gap-4 mb-7">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 rounded-full border border-[#DDD1BE] bg-[#FFFDF8] px-4 py-2 text-[13px] font-medium text-[#4A4036] transition-colors hover:bg-[#F1E8D7] cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-full border border-[#E5C7CE] bg-[#FFF9F6] px-4 py-2 text-[13px] font-medium text-[#5A2D39] transition-colors hover:bg-[#F8E4E9] cursor-pointer"
         >
           <ArrowLeftIcon className="w-3.5 h-3.5" />
           <span>Back to gifts</span>
         </button>
-        <span className="text-[13px] font-medium text-[#6B5E51]">
-          Memory Book {year} · {displayPageNum} / {totalPages}
+        <span className="font-script text-[1.25rem] text-[#8F4356]">
+          Handmade Scrapbook {year} · {displayPageNum} / {totalPages}
         </span>
       </div>
 
       {/* Intro Heading */}
-      <header className="text-center max-w-[540px] mx-auto mb-8">
-        <h1 className="font-serif text-[clamp(2.3rem,5vw,3.3rem)] font-normal leading-[1.06] tracking-[-0.02em] text-[#2B241E]">
+      <header className="text-center max-w-[540px] mx-auto mb-7">
+        <p className="font-script text-[1.5rem] leading-none text-[#9B4257]">
+          Every page cut &amp; taped for you
+        </p>
+        <h1 className="mt-2 font-serif text-[clamp(2.35rem,5vw,3.4rem)] font-normal leading-[1.06] tracking-[-0.02em] text-[#351F26]">
           2027 Scrapbook
         </h1>
-        <p className="mt-2.5 text-[15px] leading-relaxed text-[#5C5044]">
+        <p className="mt-2 text-[15px] leading-relaxed text-[#6B5058]">
           {scrapbook.intro}
         </p>
       </header>
 
       {/* =====================================================================
-          HARDCOVER 4-PAGE 3D ANIMATED BOOK
+          KRAFT-PAPER GOLD-SPIRAL 4-PAGE 3D ANIMATED SCRAPBOOK
          ===================================================================== */}
       <div
         onTouchStart={handleBookTouchStart}
         onTouchEnd={handleBookTouchEnd}
         className="relative mx-auto w-full max-w-[1020px]"
       >
-        {/* Hardcover wine-linen book binding shell (rigid, unchanging physical proportions) */}
+        {/* Warm thick kraft-board outer book shell (strict rigid dimensions) */}
         <div
           id="scrapbook-hardcover-shell"
-          className="relative rounded-[22px] bg-[#4C2B35] p-2.5 sm:p-3.5 md:px-5 md:py-3.5 shadow-[0_28px_68px_rgba(52,32,38,0.28)] border border-[#6E4450]/60"
+          className="relative rounded-[18px] bg-[#9E6E47] p-2.5 sm:p-3.5 md:px-5 md:py-3.5 shadow-[0_28px_68px_rgba(72,44,24,0.28)] border border-[#7E5433]"
         >
-          {/* Dynamic physical paper stack edges on left & right (desktop) */}
+          {/* Dynamic physical kraft paper stack edges on left & right (desktop) */}
           <div
             aria-hidden="true"
-            className="hidden md:block absolute top-4 bottom-4 left-2 rounded-l-[6px] bg-[repeating-linear-gradient(90deg,#EFE7D7_0px,#EFE7D7_2px,#D5C8B2_2px,#D5C8B2_3px)] transition-all duration-500"
+            className="hidden md:block absolute top-4 bottom-4 left-2 rounded-l-[5px] bg-[repeating-linear-gradient(90deg,#DFB892_0px,#DFB892_2px,#A97950_2px,#A97950_3px)] transition-all duration-500"
             style={{ width: `${leftStackThickness + 6}px` }}
           />
           <div
             aria-hidden="true"
-            className="hidden md:block absolute top-4 bottom-4 right-2 rounded-r-[6px] bg-[repeating-linear-gradient(90deg,#EFE7D7_0px,#EFE7D7_2px,#D5C8B2_2px,#D5C8B2_3px)] transition-all duration-500"
+            className="hidden md:block absolute top-4 bottom-4 right-2 rounded-r-[5px] bg-[repeating-linear-gradient(90deg,#DFB892_0px,#DFB892_2px,#A97950_2px,#A97950_3px)] transition-all duration-500"
             style={{ width: `${rightStackThickness + 6}px` }}
           />
 
-          {/* DESKTOP 2-PAGE OPEN BOOK SPREAD WITH REAL 3D PAGE-TURN LEAF (STRICT FIXED HEIGHT) */}
+          {/* DESKTOP 2-PAGE OPEN SPIRAL BOOK WITH REAL 3D PAGE-TURN LEAF */}
           <div
-            className="hidden md:block relative rounded-[14px] bg-[#FFFDF8] border border-[#DDD0BC] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.6)]"
+            className="hidden md:block relative rounded-[12px] bg-[#D3A67F] border border-[#8E5F3B] shadow-[inset_0_0_0_1px_rgba(255,244,230,0.3)]"
             style={{ perspective: "2200px" }}
           >
-            {/* Base open spread (Left & Right pages locked to exact 610px height across all 4 spreads) */}
-            <div className="grid grid-cols-2 h-[610px] relative">
-              {/* Underlying Left Page */}
-              <div className="relative h-full border-r border-[#E6DAC7] rounded-l-[13px] overflow-hidden">
+            <div className="grid grid-cols-2 h-[620px] relative">
+              {/* Underlying Left Kraft Page */}
+              <div className="relative h-full border-r border-[#8E5F3B]/55 rounded-l-[11px] overflow-hidden">
                 {renderLeftPage(baseLeftIdx)}
-                {/* Subtle left spine gutter shadow */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-black/[0.08] via-black/[0.025] to-transparent"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-black/[0.14] via-black/[0.04] to-transparent"
                 />
               </div>
 
-              {/* Underlying Right Page */}
-              <div className="relative h-full rounded-r-[13px] overflow-hidden">
+              {/* Underlying Right Kraft Page */}
+              <div className="relative h-full rounded-r-[11px] overflow-hidden">
                 {renderRightPage(baseRightIdx)}
-                {/* Subtle right spine gutter shadow */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-black/[0.07] via-black/[0.02] to-transparent"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-black/[0.14] via-black/[0.04] to-transparent"
                 />
               </div>
 
-              {/* Center stitched book spine line */}
+              {/* 11 Metallic Gold Twin-Wire Spiral Binder Coils (Signature Ref Detail!) */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-[3px] bg-gradient-to-r from-[#C8B9A3]/55 via-[#8B7862]/45 to-[#C8B9A3]/55 z-10"
-              />
+                className="pointer-events-none absolute inset-y-4 left-1/2 -translate-x-1/2 z-25 flex flex-col justify-between items-center"
+              >
+                {Array.from({ length: 11 }).map((_, ringIdx) => (
+                  <div key={ringIdx} className="flex items-center">
+                    <span className="h-3.5 w-3.5 rounded-full bg-[#3A2414] shadow-[inset_0_2px_3px_rgba(0,0,0,0.7)] ring-1 ring-[#F4D9B8]/30" />
+                    <div className="flex flex-col gap-[3px] -mx-1.5 z-10">
+                      <span className="block h-[4.5px] w-11 rounded-full bg-gradient-to-r from-[#8D621B] via-[#F2D37D] to-[#7A5114] shadow-[0_2px_4px_rgba(32,18,6,0.5)]" />
+                      <span className="block h-[4.5px] w-11 rounded-full bg-gradient-to-r from-[#8D621B] via-[#E9C567] to-[#7A5114] shadow-[0_2px_4px_rgba(32,18,6,0.5)]" />
+                    </div>
+                    <span className="h-3.5 w-3.5 rounded-full bg-[#3A2414] shadow-[inset_0_2px_3px_rgba(0,0,0,0.7)] ring-1 ring-[#F4D9B8]/30" />
+                  </div>
+                ))}
+              </div>
 
-              {/* Subtle sweeping shadow cast across the open spread while a leaf turns */}
+              {/* Sweeping shadow during 3D page flip */}
               {flipState ? (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-20 rounded-[13px] bg-[radial-gradient(ellipse_at_50%_50%,rgba(44,30,22,0.28),transparent_70%)] animate-book-shade"
+                  className="pointer-events-none absolute inset-0 z-20 rounded-[11px] bg-[radial-gradient(ellipse_at_50%_50%,rgba(44,24,12,0.3),transparent_70%)] animate-book-shade"
                 />
               ) : null}
 
-              {/* REAL 3D TURNING LEAF OVERLAY */}
+              {/* REAL 3D TURNING KRAFT LEAF OVERLAY */}
               {flipState ? (
                 <div
                   key={`${flipState.from}-${flipState.to}-${flipState.direction}`}
@@ -756,39 +1152,37 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
                   }`}
                   style={{ transformStyle: "preserve-3d" }}
                 >
-                  {/* Front of turning leaf (Right page) */}
                   <div
-                    className="absolute inset-0 rounded-r-[13px] bg-[#FCF8EF] border-l border-[#DFD2BC] shadow-[-12px_6px_30px_rgba(44,30,22,0.22)] overflow-hidden"
+                    className="absolute inset-0 rounded-r-[11px] bg-[#D3A67F] border-l border-[#8E5F3B] shadow-[-12px_6px_30px_rgba(44,24,12,0.28)] overflow-hidden"
                     style={{ backfaceVisibility: "hidden" }}
                   >
                     {renderRightPage(leafFrontIdx, true)}
-                    <div className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-black/[0.11] to-transparent" />
+                    <div className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-black/[0.14] to-transparent" />
                   </div>
 
-                  {/* Back of turning leaf (Left page revealed as leaf folds over spine) */}
                   <div
-                    className="absolute inset-0 rounded-l-[13px] bg-[#FFFDF8] border-r border-[#DFD2BC] shadow-[12px_6px_30px_rgba(44,30,22,0.22)] overflow-hidden"
+                    className="absolute inset-0 rounded-l-[11px] bg-[#D3A67F] border-r border-[#8E5F3B] shadow-[12px_6px_30px_rgba(44,24,12,0.28)] overflow-hidden"
                     style={{
                       transform: "rotateY(180deg)",
                       backfaceVisibility: "hidden",
                     }}
                   >
                     {renderLeftPage(leafBackIdx, true)}
-                    <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-black/[0.11] to-transparent" />
+                    <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-black/[0.14] to-transparent" />
                   </div>
                 </div>
               ) : null}
 
-              {/* Interactive tactile page corner curls for direct mouse click */}
+              {/* Clickable kraft page corner curls */}
               {currentPage > 0 && !flipState ? (
                 <button
                   type="button"
                   onClick={handlePrev}
                   aria-label="Turn to previous page"
                   title="Previous page"
-                  className="group absolute left-0 bottom-0 z-20 h-14 w-14 flex items-end justify-start p-2.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#24422C]"
+                  className="group absolute left-0 bottom-0 z-20 h-14 w-14 flex items-end justify-start p-2.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFFDF8]"
                 >
-                  <span className="block h-5 w-5 rounded-tr-[6px] border-t border-r border-[#CBBBA3] bg-gradient-to-tr from-[#E8DCC7] to-[#FFFDF8] shadow-xs transition-transform duration-300 group-hover:scale-125" />
+                  <span className="block h-5 w-5 rounded-tr-[6px] border-t border-r border-[#8E5F3B] bg-gradient-to-tr from-[#B78459] to-[#E6BE98] shadow-xs transition-transform duration-300 group-hover:scale-125" />
                 </button>
               ) : null}
 
@@ -798,9 +1192,9 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
                   onClick={handleNext}
                   aria-label="Turn to next page"
                   title="Next page"
-                  className="group absolute right-0 bottom-0 z-20 h-14 w-14 flex items-end justify-end p-2.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#24422C]"
+                  className="group absolute right-0 bottom-0 z-20 h-14 w-14 flex items-end justify-end p-2.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFFDF8]"
                 >
-                  <span className="block h-5 w-5 rounded-tl-[6px] border-t border-l border-[#CBBBA3] bg-gradient-to-tl from-[#E8DCC7] to-[#FFFDF8] shadow-xs transition-transform duration-300 group-hover:scale-125" />
+                  <span className="block h-5 w-5 rounded-tl-[6px] border-t border-l border-[#8E5F3B] bg-gradient-to-tl from-[#B78459] to-[#E6BE98] shadow-xs transition-transform duration-300 group-hover:scale-125" />
                 </button>
               ) : null}
             </div>
@@ -809,7 +1203,7 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
           {/* MOBILE SINGLE-SHEET FLIPPING BOOK VIEW (< 768px) */}
           <div
             key={`mobile-page-${currentPage}`}
-            className={`md:hidden rounded-[14px] bg-[#FFFDF8] border border-[#DDD0BC] overflow-hidden divide-y divide-[#EAE0CE] ${
+            className={`md:hidden rounded-[12px] bg-[#D3A67F] border border-[#8E5F3B] overflow-hidden divide-y divide-[#8E5F3B]/45 ${
               mobileAnimDir === "next"
                 ? "animate-book-mobile-next"
                 : mobileAnimDir === "prev"
@@ -826,18 +1220,16 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
             BOOK NAVIGATION BAR DIRECTLY BELOW THE BOOK
            =================================================================== */}
         <div className="mt-7 flex flex-col sm:flex-row items-center justify-between gap-4 px-1">
-          {/* Prev Page Button */}
           <button
             type="button"
             onClick={handlePrev}
             disabled={currentPage === 0 || flipState !== null}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-[#D8CBB7] bg-[#FFFDF8] px-5 py-2.5 text-[14px] font-medium text-[#3C332B] shadow-xs transition-all hover:bg-[#F2E9DA] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-[#E4C5CC] bg-[#FFF9F6] px-5 py-2.5 text-[14px] font-medium text-[#542834] shadow-xs transition-all hover:bg-[#F8E4E9] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             <ArrowLeftIcon className="w-3.5 h-3.5" />
             <span>Previous page</span>
           </button>
 
-          {/* Direct 1..4 Page Selector Pills */}
           <div
             role="tablist"
             aria-label="Select memory book page"
@@ -857,8 +1249,8 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
                   onClick={() => turnToPage(idx)}
                   className={`h-9 min-w-[38px] rounded-full px-3 text-[13px] font-medium transition-all cursor-pointer ${
                     isActive
-                      ? "bg-[#24422C] text-[#FBF6EE] shadow-sm"
-                      : "bg-[#FFFDF8] text-[#5B5044] border border-[#DFD3BF] hover:bg-[#F2E9DA]"
+                      ? "bg-[#6B2737] text-[#FFF9F6] shadow-[0_6px_16px_rgba(107,39,55,0.28)]"
+                      : "bg-[#FFF9F6] text-[#6A4A53] border border-[#E6C9D0] hover:bg-[#F8E4E9]"
                   }`}
                 >
                   {idx + 1}
@@ -867,12 +1259,11 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
             })}
           </div>
 
-          {/* Next Page Button */}
           <button
             type="button"
             onClick={handleNext}
             disabled={currentPage === totalPages - 1 || flipState !== null}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#24422C] px-5 py-2.5 text-[14px] font-medium text-[#FBF6EE] shadow-sm transition-all hover:bg-[#193120] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#6B2737] px-5 py-2.5 text-[14px] font-medium text-[#FFF9F6] shadow-[0_10px_24px_rgba(107,39,55,0.24)] transition-all hover:bg-[#4E1A27] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             <span>Next page</span>
             <ArrowLeftIcon className="w-3.5 h-3.5 rotate-180" />
@@ -895,7 +1286,7 @@ export function ScrapbookChapter({ onBack }: ScrapbookChapterProps) {
         </InteractiveButton>
       </div>
 
-      {/* Photo Lightbox Modal for inspecting any Scrapbook photo up close */}
+      {/* Photo Lightbox Modal */}
       {selectedPhoto ? (
         <div
           role="dialog"
