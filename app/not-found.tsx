@@ -14,18 +14,17 @@ export default function NotFound() {
           Page 404 · Helena 2027
         </p>
         <h1 className="mt-2 font-serif text-[2.4rem] font-normal leading-tight text-[#2B241E]">
-          This envelope could not be found
+          We could not find this page
         </h1>
         <p className="mt-3 text-[15.5px] leading-relaxed text-[#5E5347]">
-          It looks like the page you were looking for slipped between the
-          flowers. Return to the main page to open Helena&apos;s New Year 2027
-          keepsake.
+          That link does not lead anywhere in Helena&apos;s 2027 gift. Go back
+          to the start to open it.
         </p>
         <Link
           href="/"
           className="mt-7 inline-flex items-center justify-center rounded-full bg-[#24422C] px-6 py-3 text-[13px] font-medium text-[#FBF6EE] transition-colors hover:bg-[#193120]"
         >
-          Back to Helena&apos;s Gift
+          Back to Helena&apos;s gift
         </Link>
       </div>
     </main>

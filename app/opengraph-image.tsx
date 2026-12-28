@@ -59,8 +59,8 @@ export default function OpenGraphImage() {
             maxWidth: 820,
           }}
         >
-          A New Year 2027 gift from Papoi for My Jinji —our letter, six
-          wishes, playlist, and red-thread photo timeline.
+          A New Year 2027 gift from Papoi for My Jinji: our letter, six
+          wishes, playlist, and 100-photo timeline.
         </div>
         <div
           style={{

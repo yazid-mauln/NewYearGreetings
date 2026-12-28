@@ -58,7 +58,7 @@ const LITTLE_THINGS_NOTES = [
 const SECRET_POCKET_NOTES = [
   { title: "Noot noot", body: "Our tiny Pingu world, just the two of us" },
   { title: "Lucky me", body: "Out of everyone, I got to find you" },
-  { title: "My 2027", body: "More slow mornings, trips, and long hugs" },
+  { title: "My 2027", body: "More slow mornings and long hugs with you" },
 ];
 
 const CLOCK_POSITIONS = [
@@ -1560,8 +1560,8 @@ export function FullScreenScrollScrapbook() {
               {affectionateName}
             </h3>
             <p className="mt-4 text-center font-serif italic text-[1rem] leading-relaxed text-[#5E424B]">
-              Thank you for making my world feel warm and steady. Here is to
-              every quiet morning and new photo waiting for us in {year}.
+              Thank you for making my days feel warm and steady. I cannot wait
+              to take a hundred more photos with you in {year}.
             </p>
           </div>
           <div className="relative -mt-9 -ml-3 flex items-end gap-2.5">
@@ -1576,7 +1576,7 @@ export function FullScreenScrollScrapbook() {
               />
             </div>
             <span className="mb-3 inline-block bg-[#FFF7EC] px-3 py-1 font-serif italic text-[0.88rem] text-[#3B2028] shadow-sm border border-[#E7D4C5] rotate-1">
-              Two hearts do not meet like ours by accident.
+              I am so glad I found you.
             </span>
           </div>
         </div>

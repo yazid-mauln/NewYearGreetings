@@ -98,7 +98,7 @@ const HELENA_TOP_SONGS: MixtapeTrack[] = [
       "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d3/1b/b3/d31bb3fa-eddc-a9e7-81ae-4a0f73001372/mzaf_12939942094475751178.plus.aac.p.m4a",
     playbackMode: "audio",
     sideLabel: "SIDE A · JINJI'S TOP 3",
-    note: "Soft, close, and wanting to stay right beside you with no holding back.",
+    note: "Close, honest, and wanting to love you without holding anything back.",
   },
 ];
 
@@ -127,7 +127,7 @@ const PAPOI_TOP_SONGS: MixtapeTrack[] = [
       "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/23/8b/e0/238be042-92ae-fc80-93bb-2f4b18523f3a/mzaf_14737965379104639207.plus.aac.p.m4a",
     playbackMode: "audio",
     sideLabel: "SIDE B · FOR MY JINJI",
-    note: "Sweet and a little irresistible—just how you stole my heart, Jinji.",
+    note: "Sweet and hard to resist, just like the way you stole my heart, Jinji.",
   },
   {
     id: "papoi-vibes",
@@ -159,9 +159,9 @@ export const GIFT_CONFIG: GiftConfig = {
   letter: {
     greeting: "My dearest Helena,",
     paragraphs: [
-      "Before 2026 ends, I want you to hear this plainly: you are my favorite place to come home to. Not because life is always easy, but because every ordinary day feels softer the second you walk into it.",
-      "Thank you for every photo we laughed through this year, every midnight talk when we should have been asleep, and the patient way you hold my hand when my mind is loud.",
-      "I do not know everything 2027 will bring us. I only know who I want beside me for all of it—on the slow mornings, the crowded nights, and the quiet days in between.",
+      "Before 2026 ends, you are still my favorite place to come home to. Even an ordinary day feels softer the second you walk into the room.",
+      "Thank you for laughing through a hundred photos with me this year, and for staying up past midnight talking when we both should have been asleep. Even when my head gets loud, the way you hold my hand calms me right down.",
+      "I do not know what 2027 will bring us. I only know I want you right beside me for it, whether the day is loud or quiet.",
       "Happy New Year 2027, Helena. I hope this year is gentle with your heart, and I hope you always feel how deeply you are loved.",
     ],
     closing: "Always yours,",
