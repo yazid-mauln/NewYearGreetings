@@ -36,7 +36,7 @@ export default function OpenGraphImage() {
             fontFamily: "sans-serif",
           }}
         >
-          FOR HELENA · HAPPY NEW YEAR 2027
+          FOR MY JINJI · HAPPY NEW YEAR 2027
         </div>
         <div
           style={{
@@ -48,7 +48,7 @@ export default function OpenGraphImage() {
             lineHeight: 1.08,
           }}
         >
-          Flowers, Letters &amp; Songs for You
+          Letters, Songs &amp; 100 Photos
         </div>
         <div
           style={{
@@ -59,8 +59,8 @@ export default function OpenGraphImage() {
             maxWidth: 820,
           }}
         >
-          A digital keepsake filled with watercolor blooms, interactive 3D
-          Pingu, our Spotify playlist, and a 2027 memory book.
+          A New Year 2027 gift from Papoi for My Jinji —our letter, six
+          wishes, playlist, and red-thread photo timeline.
         </div>
         <div
           style={{

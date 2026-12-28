@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://yazid-mauln.github.io/NewYearGreetings/"),
   title: "Happy New Year 2027 · My Jinji",
   description:
-    "A New Year 2027 letter, six wishes, our songs, and 109 of our favorite photos—made for you, Helena (My Jinji).",
+    "A New Year 2027 letter, six wishes, our songs, and 100 of our favorite photos—made for you, Helena (My Jinji).",
   alternates: { canonical: "./" },
   openGraph: {
     type: "website",
@@ -36,13 +36,13 @@ export const metadata: Metadata = {
     siteName: "For My Jinji · 2027",
     title: "Happy New Year 2027 · My Jinji",
     description:
-      "Open your 2027 gift, My Jinji—a letter from Papoi, six wishes, our songs, and 109 photos of us.",
+      "Open your 2027 gift, My Jinji—a letter from Papoi, six wishes, our songs, and 100 photos of us.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Happy New Year 2027 · My Jinji",
     description:
-      "A New Year 2027 letter from Papoi, six wishes, our songs, and 109 photos of us for Helena (My Jinji).",
+      "A New Year 2027 letter from Yazid for Helena, six wishes, our songs, and 100 photos of us.",
   },
 };
 
@@ -53,7 +53,7 @@ const JSON_LD = {
   "@type": "CreativeWork",
   name: "Happy New Year 2027 · My Jinji",
   description:
-    "A New Year 2027 letter, six wishes, our songs, and 109 photos made for Helena (My Jinji).",
+    "A New Year 2027 letter, six wishes, our songs, and 100 photos made for Helena (My Jinji).",
   inLanguage: "en",
 };
 

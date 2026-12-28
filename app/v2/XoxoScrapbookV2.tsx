@@ -9,10 +9,7 @@ import { CloseIcon, HeartIcon, PauseIcon, PlayIcon } from "../components/icons";
 import { KeepsakeDrawer } from "../components/KeepsakeDrawer";
 import { LazyFloatingDraggablePingu } from "../components/Pingu3DClient";
 import { GIFT_CONFIG, type MixtapeTrack } from "../data/gift-config";
-import {
-  ARCHIVE_PHOTOS_V2,
-  PHOTO_BY_ID,
-} from "../data/memories-v2";
+import { HERO_PHOTOS } from "../data/memories-v2";
 import { assetPath } from "../lib/asset-path";
 import {
   bootMotionEngine,
@@ -36,7 +33,6 @@ import {
   MiniCrimsonStar,
 } from "./components/LeopardStickers";
 
-const HERO_POLAROID_IDS = ["wa-52", "wa-15", "wa-60", "wa-49", "wa-5", "wa-10"];
 const WISHES_KEY = "helena-v2-custom-wishes";
 
 const DICE_SWEET_REASONS = [
@@ -69,29 +65,23 @@ export function XoxoScrapbookV2() {
     null | "letter" | "bouquet" | "mixtape"
   >(null);
 
-  // Bouquet wishes & mixtape
+  // Bouquet wishes
   const [bouquetNoteIdx, setBouquetNoteIdx] = useState(0);
   const [customWishes, setCustomWishes] = useState<string[]>([]);
   const [wishDraft, setWishDraft] = useState("");
-  const [reelsSpinning, setReelsSpinning] = useState(true);
-  const [activeSongPick, setActiveSongPick] = useState<{
-    id: string;
-    number: string;
-    sideLabel: string;
-  }>({
-    id: GIFT_CONFIG.helenaTopSongs[0].id,
-    number: GIFT_CONFIG.helenaTopSongs[0].number,
-    sideLabel: "SIDE A · JINJI'S TOP 3",
-  });
 
   // Design 1 KeepsakeDrawer + YouTube + Voice Note state
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
   const [isTrackPlaying, setIsTrackPlaying] = useState(true);
   const [hasStartedTrack, setHasStartedTrack] = useState(true);
-  const [iframeKey, setIframeKey] = useState(0);
   const youtubeIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const bgAudioRef = useRef<HTMLAudioElement | null>(null);
   const unlockedAudioRef = useRef(false);
+  const ytReadyRef = useRef(false);
+  const pendingTrackIdRef = useRef<string | null>(null);
+  const isTrackPlayingRef = useRef(true);
+  const activeTrackRef = useRef<MixtapeTrack>(GIFT_CONFIG.tracks[0]);
 
   const [isVoiceNotePlaying, setIsVoiceNotePlaying] = useState(false);
   const [voiceNoteProgress, setVoiceNoteProgress] = useState(0);
@@ -100,6 +90,10 @@ export function XoxoScrapbookV2() {
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
 
   const activeTrack = GIFT_CONFIG.tracks[activeTrackIndex];
+
+  useEffect(() => {
+    activeTrackRef.current = activeTrack;
+  }, [activeTrack]);
 
   // Boot unified GSAP + Lenis clock once (powers floating pingu2 + ScrollTrigger pinned Scrapbook)
   useEffect(() => {
@@ -136,24 +130,208 @@ export function XoxoScrapbookV2() {
     }
   }, []);
 
+  useEffect(() => {
+    isTrackPlayingRef.current = isTrackPlaying;
+  }, [isTrackPlaying]);
+
   const sendYouTubeCommand = useCallback(
-    (func: "playVideo" | "pauseVideo" | "unMute") => {
+    (
+      func: "playVideo" | "pauseVideo" | "unMute" | "loadVideoById" | "seekTo",
+      args: unknown[] = []
+    ) => {
       const win = youtubeIframeRef.current?.contentWindow;
       if (!win) return;
-      win.postMessage(
-        JSON.stringify({ event: "command", func, args: [] }),
-        "*"
-      );
+      win.postMessage(JSON.stringify({ event: "command", func, args }), "*");
     },
     []
   );
+
+  const stopDirectAudio = useCallback(() => {
+    if (bgAudioRef.current) {
+      bgAudioRef.current.pause();
+    }
+  }, []);
+
+  const playDirectAudio = useCallback((track: MixtapeTrack) => {
+    if (typeof window === "undefined") return;
+    if (!bgAudioRef.current) {
+      bgAudioRef.current = new Audio();
+      bgAudioRef.current.loop = true;
+      bgAudioRef.current.volume = 0.85;
+    }
+    const audio = bgAudioRef.current;
+    let retriedLookup = false;
+    audio.onerror = () => {
+      if (retriedLookup) return;
+      retriedLookup = true;
+      fetch(
+        `https://itunes.apple.com/search?term=${encodeURIComponent(
+          `${track.title} ${track.artist}`
+        )}&media=music&entity=song&limit=1`
+      )
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { results?: Array<{ previewUrl?: string }> } | null) => {
+          const freshUrl = data?.results?.[0]?.previewUrl;
+          if (
+            freshUrl &&
+            activeTrackRef.current.id === track.id &&
+            isTrackPlayingRef.current
+          ) {
+            audio.src = freshUrl;
+            audio.play().catch(() => {});
+          }
+        })
+        .catch(() => {});
+    };
+
+    if (audio.src !== track.audioUrl) {
+      audio.src = track.audioUrl;
+      audio.currentTime = 0;
+    }
+    audio.play().catch(() => {});
+  }, []);
+
+  const handleYoutubeIframeLoad = useCallback(() => {
+    const win = youtubeIframeRef.current?.contentWindow;
+    if (!win) return;
+    // Register for YouTube IFrame API events (onReady, onStateChange for looping)
+    win.postMessage(
+      JSON.stringify({ event: "listening", id: 1, channel: "widget" }),
+      "*"
+    );
+    if (activeTrackRef.current.playbackMode !== "youtube") {
+      sendYouTubeCommand("pauseVideo");
+      return;
+    }
+    if (pendingTrackIdRef.current) {
+      const videoId = pendingTrackIdRef.current;
+      pendingTrackIdRef.current = null;
+      sendYouTubeCommand("loadVideoById", [videoId, 0]);
+      sendYouTubeCommand("unMute");
+      sendYouTubeCommand("playVideo");
+    } else if (isTrackPlayingRef.current && unlockedAudioRef.current) {
+      sendYouTubeCommand("unMute");
+      sendYouTubeCommand("playVideo");
+    }
+  }, [sendYouTubeCommand]);
+
+  // Listen to YouTube IFrame API messages to handle ready state, fallback on Error 150, & looping
+  useEffect(() => {
+    const pingListening = () => {
+      const win = youtubeIframeRef.current?.contentWindow;
+      if (!win || ytReadyRef.current) return;
+      win.postMessage(
+        JSON.stringify({ event: "listening", id: 1, channel: "widget" }),
+        "*"
+      );
+    };
+
+    const handshakeInterval = window.setInterval(() => {
+      if (ytReadyRef.current) {
+        window.clearInterval(handshakeInterval);
+        return;
+      }
+      pingListening();
+    }, 300);
+
+    const onMessage = (event: MessageEvent) => {
+      if (
+        typeof event.origin !== "string" ||
+        !event.origin.includes("youtube.com")
+      ) {
+        return;
+      }
+      let data: {
+        event?: string;
+        info?: number | { playerState?: number; errorCode?: number };
+      } | null = null;
+      if (typeof event.data === "string") {
+        try {
+          data = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+      } else if (event.data && typeof event.data === "object") {
+        data = event.data as {
+          event?: string;
+          info?: number | { playerState?: number; errorCode?: number };
+        };
+      }
+      if (!data) return;
+
+      if (
+        data.event === "onReady" ||
+        data.event === "initialDelivery" ||
+        data.event === "infoDelivery"
+      ) {
+        if (!ytReadyRef.current) {
+          ytReadyRef.current = true;
+          window.clearInterval(handshakeInterval);
+        }
+        if (activeTrackRef.current.playbackMode !== "youtube") {
+          sendYouTubeCommand("pauseVideo");
+        } else if (pendingTrackIdRef.current) {
+          const videoId = pendingTrackIdRef.current;
+          pendingTrackIdRef.current = null;
+          sendYouTubeCommand("loadVideoById", [videoId, 0]);
+          sendYouTubeCommand("unMute");
+          sendYouTubeCommand("playVideo");
+        }
+      }
+
+      // If YouTube ever blocks an embed (Error 101 / 150 / 153), automatically fall back to studio audio stream
+      const errorCode =
+        data.event === "onError" && typeof data.info === "number"
+          ? data.info
+          : data.event === "infoDelivery" &&
+              data.info &&
+              typeof data.info === "object"
+            ? data.info.errorCode
+            : undefined;
+      if (
+        errorCode &&
+        activeTrackRef.current.playbackMode === "youtube" &&
+        isTrackPlayingRef.current
+      ) {
+        playDirectAudio(activeTrackRef.current);
+      }
+
+      const state =
+        data.event === "onStateChange" && typeof data.info === "number"
+          ? data.info
+          : data.event === "infoDelivery" &&
+              data.info &&
+              typeof data.info === "object"
+            ? data.info.playerState
+            : undefined;
+
+      // YT.PlayerState.ENDED === 0 -> seamlessly loop the currently selected YouTube background song
+      if (
+        state === 0 &&
+        activeTrackRef.current.playbackMode === "youtube" &&
+        isTrackPlayingRef.current
+      ) {
+        sendYouTubeCommand("seekTo", [0, true]);
+        sendYouTubeCommand("playVideo");
+      }
+    };
+
+    window.addEventListener("message", onMessage);
+    pingListening();
+    return () => {
+      window.clearInterval(handshakeInterval);
+      window.removeEventListener("message", onMessage);
+    };
+  }, [playDirectAudio, sendYouTubeCommand]);
 
   useEffect(() => {
     const unlockSong = () => {
       if (unlockedAudioRef.current) return;
       unlockedAudioRef.current = true;
-      sendYouTubeCommand("unMute");
-      sendYouTubeCommand("playVideo");
+      if (activeTrackRef.current.playbackMode === "youtube") {
+        sendYouTubeCommand("unMute");
+        sendYouTubeCommand("playVideo");
+      }
     };
     window.addEventListener("pointerdown", unlockSong, { once: true });
     window.addEventListener("keydown", unlockSong, { once: true });
@@ -177,6 +355,9 @@ export function XoxoScrapbookV2() {
       melodyPlayerRef.current?.stop();
       if (audioElementRef.current) {
         audioElementRef.current.pause();
+      }
+      if (bgAudioRef.current) {
+        bgAudioRef.current.pause();
       }
     };
   }, []);
@@ -206,20 +387,17 @@ export function XoxoScrapbookV2() {
     playEnvelopeChime();
     setHasStartedTrack(true);
     setIsTrackPlaying(true);
-    sendYouTubeCommand("unMute");
-    sendYouTubeCommand("playVideo");
+    if (activeTrackRef.current.playbackMode === "audio") {
+      sendYouTubeCommand("pauseVideo");
+      playDirectAudio(activeTrackRef.current);
+    } else {
+      sendYouTubeCommand("unMute");
+      sendYouTubeCommand("playVideo");
+    }
     setPhase("opening");
     burstSourceRef.current = "giftbox";
     window.setTimeout(() => setBurstActive(true), 220);
-  }, [phase, sendYouTubeCommand]);
-
-  const handleSkipIntro = useCallback(() => {
-    playCassetteClick();
-    setBurstActive(false);
-    setPhase("revealed");
-    resetScrollImmediate();
-    window.requestAnimationFrame(() => ScrollTrigger.refresh());
-  }, []);
+  }, [phase, playDirectAudio, sendYouTubeCommand]);
 
   const handleCanopyPeak = useCallback(() => {
     if (burstSourceRef.current !== "giftbox") return;
@@ -260,25 +438,57 @@ export function XoxoScrapbookV2() {
       if (isSame && hasStartedTrack) {
         if (isTrackPlaying) {
           sendYouTubeCommand("pauseVideo");
+          stopDirectAudio();
           setIsTrackPlaying(false);
         } else {
-          sendYouTubeCommand("playVideo");
+          if (track.playbackMode === "audio") {
+            sendYouTubeCommand("pauseVideo");
+            playDirectAudio(track);
+          } else {
+            stopDirectAudio();
+            sendYouTubeCommand("unMute");
+            sendYouTubeCommand("playVideo");
+          }
           setIsTrackPlaying(true);
         }
         return;
       }
 
+      activeTrackRef.current = track;
       setActiveTrackIndex(targetIndex);
       setHasStartedTrack(true);
       setIsTrackPlaying(true);
-      setIframeKey((prev) => prev + 1);
+      unlockedAudioRef.current = true;
+
+      if (track.playbackMode === "audio") {
+        pendingTrackIdRef.current = null;
+        sendYouTubeCommand("pauseVideo");
+        playDirectAudio(track);
+        return;
+      }
+
+      stopDirectAudio();
+      if (ytReadyRef.current) {
+        pendingTrackIdRef.current = null;
+        sendYouTubeCommand("loadVideoById", [track.youtubeId, 0]);
+        sendYouTubeCommand("unMute");
+        sendYouTubeCommand("playVideo");
+      } else {
+        // Queue for onReady AND also dispatch immediately in case player is already listening
+        pendingTrackIdRef.current = track.youtubeId;
+        sendYouTubeCommand("loadVideoById", [track.youtubeId, 0]);
+        sendYouTubeCommand("unMute");
+        sendYouTubeCommand("playVideo");
+      }
     },
     [
       activeTrackIndex,
       hasStartedTrack,
       isTrackPlaying,
       isVoiceNotePlaying,
+      playDirectAudio,
       sendYouTubeCommand,
+      stopDirectAudio,
       stopVoiceNote,
     ]
   );
@@ -291,6 +501,7 @@ export function XoxoScrapbookV2() {
     }
     if (isTrackPlaying) {
       sendYouTubeCommand("pauseVideo");
+      stopDirectAudio();
       setIsTrackPlaying(false);
     }
 
@@ -331,7 +542,13 @@ export function XoxoScrapbookV2() {
     melodyPlayerRef.current = player;
     setIsVoiceNotePlaying(true);
     player.start();
-  }, [isTrackPlaying, isVoiceNotePlaying, sendYouTubeCommand, stopVoiceNote]);
+  }, [
+    isTrackPlaying,
+    isVoiceNotePlaying,
+    sendYouTubeCommand,
+    stopDirectAudio,
+    stopVoiceNote,
+  ]);
 
   const handleAddWish = (e: React.FormEvent) => {
     e.preventDefault();
@@ -349,8 +566,7 @@ export function XoxoScrapbookV2() {
     }
   };
 
-  const heroPhoto =
-    PHOTO_BY_ID[HERO_POLAROID_IDS[heroPhotoIdx]] ?? ARCHIVE_PHOTOS_V2[0];
+  const heroPhoto = HERO_PHOTOS[heroPhotoIdx] ?? HERO_PHOTOS[0];
   const allWishes = [...GIFT_CONFIG.flowers.notes, ...customWishes];
   const { letter } = GIFT_CONFIG;
 
@@ -361,7 +577,6 @@ export function XoxoScrapbookV2() {
         <GiftBoxIntro
           opening={phase === "opening"}
           onOpen={handleOpenGiftBox}
-          onSkip={handleSkipIntro}
         />
       ) : null}
 
@@ -380,7 +595,7 @@ export function XoxoScrapbookV2() {
             : "opacity-0 pointer-events-none h-screen overflow-hidden"
         }`}
       >
-        {/* Minimal Floating Top Pill Navigation */}
+        {/* Minimal Floating Top Pill */}
         <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-2 px-4 sm:px-7 py-3 pointer-events-none">
           <a
             href="#xoxo-top"
@@ -388,34 +603,6 @@ export function XoxoScrapbookV2() {
           >
             For {GIFT_CONFIG.affectionateName}
           </a>
-
-          <nav
-            aria-label="Keepsake sections"
-            className="pointer-events-auto flex items-center gap-1.5 sm:gap-2"
-          >
-            <a
-              href="#xoxo-letter-band"
-              className="hidden sm:inline-flex xoxo-glass-pill rounded-full px-3.5 py-1.5 text-[13px] font-medium"
-            >
-              Letter
-            </a>
-            <a
-              href="#scrapbook-section"
-              className="xoxo-glass-pill rounded-full px-3 sm:px-3.5 py-1.5 text-[12.5px] sm:text-[13px] font-medium"
-            >
-              Scrapbook · 109 Photos
-            </a>
-            <button
-              type="button"
-              onClick={() => {
-                playCassetteClick();
-                setZoomedItem("mixtape");
-              }}
-              className="xoxo-glass-pill rounded-full px-3 sm:px-3.5 py-1.5 text-[12.5px] sm:text-[13px] font-medium cursor-pointer"
-            >
-              Songs
-            </button>
-          </nav>
         </header>
 
         <main id="main" tabIndex={-1} className="relative z-10">
@@ -494,17 +681,17 @@ export function XoxoScrapbookV2() {
                       onClick={() => {
                         playCameraShutter();
                         setHeroPhotoIdx(
-                          (prev) => (prev + 1) % HERO_POLAROID_IDS.length
+                          (prev) => (prev + 1) % HERO_PHOTOS.length
                         );
                       }}
-                      aria-label={`Show next hero photograph (${heroPhotoIdx + 1} of ${HERO_POLAROID_IDS.length})`}
+                      aria-label={`Show next hero photograph (${heroPhotoIdx + 1} of ${HERO_PHOTOS.length})`}
                       className="xoxo-polaroid group relative block w-full -rotate-2 !pb-9 text-left transition-transform duration-200 hover:-rotate-1 active:scale-[0.985] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                     >
                       <span className="relative block aspect-[4/4.3] w-full overflow-hidden bg-[#22070C]">
                         <Image
                           key={heroPhoto.id}
                           src={heroPhoto.src}
-                          alt="Helena and Papoi"
+                          alt="Helena and Yazid"
                           fill
                           loading="eager"
                           fetchPriority="high"
@@ -513,7 +700,7 @@ export function XoxoScrapbookV2() {
                         />
                       </span>
                       <span className="absolute right-3 bottom-2 rounded-full bg-[#8F0F21] px-3 py-1 text-[11px] font-medium text-white group-hover:bg-[#6E0A18] transition-colors">
-                        {heroPhotoIdx + 1}/{HERO_POLAROID_IDS.length} · Next photo
+                        {heroPhotoIdx + 1}/{HERO_PHOTOS.length} · Next photo
                       </span>
                     </button>
                   </div>
@@ -648,15 +835,12 @@ export function XoxoScrapbookV2() {
                       playEnvelopeChime();
                       setZoomedItem("letter");
                     }}
-                    aria-label="Zoom in to read Papoi's love letter to Helena"
+                    aria-label="Zoom in to read Yazid's love letter to Helena"
                     className="xoxo-charcoal-paper group block w-full px-7 sm:px-11 pt-14 sm:pt-16 pb-10 sm:pb-12 text-left text-[#F4F1EE] transition-transform duration-300 hover:scale-[1.015] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   >
                     <div className="text-center font-script text-[1.85rem] sm:text-[2.1rem] leading-[1.2] text-[#FFFFFF]">
-                      <p>From : {GIFT_CONFIG.senderName}</p>
-                      <p>
-                        For : {GIFT_CONFIG.recipientName} (
-                        {GIFT_CONFIG.affectionateName})
-                      </p>
+                      <p>From : {GIFT_CONFIG.senderRealName}</p>
+                      <p>For : {GIFT_CONFIG.recipientName}</p>
                     </div>
 
                     <div className="mt-8 space-y-4 font-serif italic text-[1.06rem] sm:text-[1.15rem] leading-[1.72] text-[#F1EEEB]/95">
@@ -803,8 +987,8 @@ export function XoxoScrapbookV2() {
                   Open gift again
                 </button>
                 <p className="font-serif text-[14px] tracking-wide text-[#F9DCE2]/90">
-                  Written for {GIFT_CONFIG.recipientName} (
-                  {GIFT_CONFIG.affectionateName}) · Happy New Year{" "}
+                  Written by {GIFT_CONFIG.senderRealName} for{" "}
+                  {GIFT_CONFIG.recipientName} · Happy New Year{" "}
                   {GIFT_CONFIG.year}
                 </p>
               </footer>
@@ -816,15 +1000,14 @@ export function XoxoScrapbookV2() {
         <LazyFloatingDraggablePingu visible={phase === "revealed"} />
       </div>
 
-      {/* Persistent Design 1 KeepsakeDrawer (Mini letter, Voice note, Bouquet bloom, YouTube "Lucky") */}
+      {/* Persistent Design 1 KeepsakeDrawer (Mini letter, Voice note, Bouquet bloom, YouTube soundtrack) */}
       <KeepsakeDrawer
         isOpen={isDrawerOpen}
         onToggle={() => setIsDrawerOpen((prev) => !prev)}
         activeTrack={activeTrack}
         isTrackPlaying={isTrackPlaying}
-        hasStartedTrack={hasStartedTrack}
-        iframeKey={iframeKey}
         youtubeIframeRef={youtubeIframeRef}
+        onYoutubeIframeLoad={handleYoutubeIframeLoad}
         onToggleTrack={handleToggleTrack}
         isVoiceNotePlaying={isVoiceNotePlaying}
         voiceNoteProgress={voiceNoteProgress}
@@ -838,7 +1021,7 @@ export function XoxoScrapbookV2() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Zoomed love letter from Papoi to Helena"
+          aria-label="Zoomed love letter from Yazid to Helena"
           data-lenis-prevent
           onClick={() => setZoomedItem(null)}
           className="fixed inset-0 z-50 flex items-start justify-center bg-[#1A0206]/86 px-4 sm:px-8 py-6 sm:py-10 backdrop-blur-sm overflow-y-auto overscroll-contain touch-pan-y"
@@ -859,11 +1042,8 @@ export function XoxoScrapbookV2() {
 
             <article className="xoxo-charcoal-paper px-8 sm:px-14 pt-16 pb-12 text-[#F5F2EF]">
               <div className="text-center font-script text-[2.2rem] sm:text-[2.5rem] leading-[1.18] text-white">
-                <p>From : {GIFT_CONFIG.senderName}</p>
-                <p>
-                  For : {GIFT_CONFIG.recipientName} (
-                  {GIFT_CONFIG.affectionateName})
-                </p>
+                <p>From : {GIFT_CONFIG.senderRealName}</p>
+                <p>For : {GIFT_CONFIG.recipientName}</p>
               </div>
 
               <div className="mt-8 space-y-5 font-serif italic text-[1.18rem] sm:text-[1.28rem] leading-[1.82] text-[#F5F2EF]">
@@ -1032,14 +1212,22 @@ export function XoxoScrapbookV2() {
               </p>
             </header>
 
-            {/* Centerpiece Illustrated Vintage Botanical Cassette + Spin Toggle */}
+            {/* Centerpiece Illustrated Vintage Botanical Cassette synced to live background track */}
             <div className="flex flex-col items-center mb-8">
               <BotanicalCassette
                 labelTitle={GIFT_CONFIG.mixtape.cassetteLabel}
-                sideLabel={activeSongPick.sideLabel}
-                isPlaying={reelsSpinning}
-                activeTrackNumber={activeSongPick.number}
+                sideLabel={activeTrack.sideLabel}
+                isPlaying={isTrackPlaying}
+                activeTrackNumber={activeTrack.number}
               />
+              <p
+                role="status"
+                className="mt-3 rounded-full bg-[#FFF9F6] border border-[#E7C7CE] px-4 py-1 text-[12.5px] font-medium text-[#6B2737] shadow-xs"
+              >
+                {isTrackPlaying ? "Now playing" : "Paused"}:{" "}
+                <span className="font-semibold">{activeTrack.title}</span> ·{" "}
+                {activeTrack.artist}
+              </p>
             </div>
 
             {/* 2-Column Editorial Split: Spotify Playlist Embed (Left) + Romantic Liner Note (Right) */}
@@ -1123,39 +1311,62 @@ export function XoxoScrapbookV2() {
 
                   <ol className="mt-3 space-y-2">
                     {GIFT_CONFIG.helenaTopSongs.map((song) => {
-                      const isActive = activeSongPick.id === song.id;
+                      const isActive = activeTrack.id === song.id;
+                      const isPlayingThis = isActive && isTrackPlaying;
                       return (
                         <li key={song.id}>
                           <button
                             type="button"
-                            onClick={() => {
-                              playCassetteClick();
-                              setReelsSpinning(true);
-                              setActiveSongPick({
-                                id: song.id,
-                                number: song.number,
-                                sideLabel: "SIDE A · JINJI'S TOP 3",
-                              });
-                            }}
-                            aria-pressed={isActive}
-                            className={`w-full rounded-[14px] px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                            onClick={() => handleToggleTrack(song)}
+                            aria-pressed={isPlayingThis}
+                            aria-label={
+                              isPlayingThis
+                                ? `Pause ${song.title} by ${song.artist}`
+                                : `Play ${song.title} by ${song.artist} as background soundtrack`
+                            }
+                            className={`group w-full rounded-[14px] px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
                               isActive
                                 ? "bg-[#FBE7EC] ring-1 ring-[#D99AA9]"
                                 : "hover:bg-[#FDF2F5]"
                             }`}
                           >
-                            <div className="flex items-baseline justify-between gap-2">
-                              <p className="text-[14.5px] font-semibold text-[#2E151C]">
-                                <span className="mr-2 font-mono text-[12px] text-[#9B4257]">
-                                  {song.number}
+                            <div className="flex items-center justify-between gap-2.5">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                  aria-hidden="true"
+                                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                    isPlayingThis
+                                      ? "bg-[#8F0F21] text-[#FFFDF9]"
+                                      : isActive
+                                        ? "bg-[#8F0F21]/15 text-[#8F0F21]"
+                                        : "bg-[#F3DCE2] text-[#7D2B3F] group-hover:bg-[#8F0F21] group-hover:text-white"
+                                  }`}
+                                >
+                                  {isPlayingThis ? (
+                                    <PauseIcon className="w-3 h-3" />
+                                  ) : (
+                                    <PlayIcon className="w-3 h-3 translate-x-[0.5px]" />
+                                  )}
                                 </span>
-                                {song.title}
-                              </p>
-                              <span className="text-[12px] font-medium text-[#7D4B57] shrink-0">
-                                {song.artist}
-                              </span>
+                                <p className="text-[14.5px] font-semibold text-[#2E151C] truncate">
+                                  <span className="mr-1.5 font-mono text-[12px] text-[#9B4257]">
+                                    {song.number}
+                                  </span>
+                                  {song.title}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                {isActive ? (
+                                  <span className="rounded-full bg-[#8F0F21]/12 px-2 py-0.5 text-[10.5px] font-semibold text-[#8F0F21]">
+                                    {isPlayingThis ? "Playing" : "Paused"}
+                                  </span>
+                                ) : null}
+                                <span className="text-[12px] font-medium text-[#7D4B57]">
+                                  {song.artist}
+                                </span>
+                              </div>
                             </div>
-                            <p className="mt-1 pl-6 font-serif italic text-[0.94rem] leading-snug text-[#6A4A53]">
+                            <p className="mt-1 pl-9 font-serif italic text-[0.94rem] leading-snug text-[#6A4A53]">
                               {song.note}
                             </p>
                           </button>
@@ -1166,9 +1377,9 @@ export function XoxoScrapbookV2() {
                 </div>
               </section>
 
-              {/* Side B: Top 3 Songs from Papoi for Helena (My Jinji) */}
+              {/* Side B: Top 3 Songs from Papoi for My Jinji */}
               <section
-                aria-label="Papoi's top 3 songs for Helena"
+                aria-label="Papoi's top 3 songs for My Jinji"
                 className="rounded-[22px] bg-[#FFF9F6] px-5 sm:px-6 py-5 border border-[#EDD1D7] shadow-[0_14px_34px_rgba(116,52,68,0.07)] flex flex-col justify-between"
               >
                 <div>
@@ -1186,39 +1397,62 @@ export function XoxoScrapbookV2() {
 
                   <ol className="mt-3 space-y-2">
                     {GIFT_CONFIG.papoiTopSongs.map((song) => {
-                      const isActive = activeSongPick.id === song.id;
+                      const isActive = activeTrack.id === song.id;
+                      const isPlayingThis = isActive && isTrackPlaying;
                       return (
                         <li key={song.id}>
                           <button
                             type="button"
-                            onClick={() => {
-                              playCassetteClick();
-                              setReelsSpinning(true);
-                              setActiveSongPick({
-                                id: song.id,
-                                number: song.number,
-                                sideLabel: "SIDE B · FOR MY JINJI",
-                              });
-                            }}
-                            aria-pressed={isActive}
-                            className={`w-full rounded-[14px] px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                            onClick={() => handleToggleTrack(song)}
+                            aria-pressed={isPlayingThis}
+                            aria-label={
+                              isPlayingThis
+                                ? `Pause ${song.title} by ${song.artist}`
+                                : `Play ${song.title} by ${song.artist} as background soundtrack`
+                            }
+                            className={`group w-full rounded-[14px] px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
                               isActive
                                 ? "bg-[#FBE7EC] ring-1 ring-[#D99AA9]"
                                 : "hover:bg-[#FDF2F5]"
                             }`}
                           >
-                            <div className="flex items-baseline justify-between gap-2">
-                              <p className="text-[14.5px] font-semibold text-[#2E151C]">
-                                <span className="mr-2 font-mono text-[12px] text-[#9B4257]">
-                                  {song.number}
+                            <div className="flex items-center justify-between gap-2.5">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                  aria-hidden="true"
+                                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                    isPlayingThis
+                                      ? "bg-[#8F0F21] text-[#FFFDF9]"
+                                      : isActive
+                                        ? "bg-[#8F0F21]/15 text-[#8F0F21]"
+                                        : "bg-[#F3DCE2] text-[#7D2B3F] group-hover:bg-[#8F0F21] group-hover:text-white"
+                                  }`}
+                                >
+                                  {isPlayingThis ? (
+                                    <PauseIcon className="w-3 h-3" />
+                                  ) : (
+                                    <PlayIcon className="w-3 h-3 translate-x-[0.5px]" />
+                                  )}
                                 </span>
-                                {song.title}
-                              </p>
-                              <span className="text-[12px] font-medium text-[#7D4B57] shrink-0">
-                                {song.artist}
-                              </span>
+                                <p className="text-[14.5px] font-semibold text-[#2E151C] truncate">
+                                  <span className="mr-1.5 font-mono text-[12px] text-[#9B4257]">
+                                    {song.number}
+                                  </span>
+                                  {song.title}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                {isActive ? (
+                                  <span className="rounded-full bg-[#8F0F21]/12 px-2 py-0.5 text-[10.5px] font-semibold text-[#8F0F21]">
+                                    {isPlayingThis ? "Playing" : "Paused"}
+                                  </span>
+                                ) : null}
+                                <span className="text-[12px] font-medium text-[#7D4B57]">
+                                  {song.artist}
+                                </span>
+                              </div>
                             </div>
-                            <p className="mt-1 pl-6 font-serif italic text-[0.94rem] leading-snug text-[#6A4A53]">
+                            <p className="mt-1 pl-9 font-serif italic text-[0.94rem] leading-snug text-[#6A4A53]">
                               {song.note}
                             </p>
                           </button>
@@ -1229,6 +1463,63 @@ export function XoxoScrapbookV2() {
                 </div>
               </section>
             </div>
+
+            {/* Helena's 1/1/24 "Lucky" Manifestation Keepsake */}
+            <section
+              aria-label="Helena's manifestation post for Lucky by Crying City"
+              className="mt-6 rounded-[22px] bg-gradient-to-br from-[#FFF9F6] via-[#FDF0F3] to-[#FAF0E6] px-5 sm:px-8 py-6 sm:py-7 border border-[#E7C6CE] shadow-[0_14px_34px_rgba(116,52,68,0.09)]"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-6 sm:gap-8 items-center">
+                <div className="relative mx-auto w-[235px] sm:w-[260px]">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-2.5 left-1/2 z-10 h-5 w-16 -translate-x-1/2 -rotate-2 rounded-[2px] bg-[#E8C5B0]/70 shadow-xs"
+                  />
+                  <div className="relative w-full aspect-[1169/1525] overflow-hidden rounded-[16px] bg-[#0B0A0B] p-1.5 shadow-[0_16px_34px_rgba(44,12,20,0.22)] -rotate-1 ring-1 ring-[#3A1A22]/15">
+                    <Image
+                      src={assetPath("/images/v2-stickers/manifest.jpeg")}
+                      alt="Helena's January 1, 2024 X post wishing to be loved like in Lucky by Crying City"
+                      fill
+                      loading="lazy"
+                      sizes="260px"
+                      className="object-contain rounded-[12px]"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-4 text-left">
+                  <div className="flex items-center gap-2">
+                    <HeartIcon className="w-3.5 h-3.5 text-[#A41A32] shrink-0" />
+                    <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#9B4257]">
+                      January 1, 2024 · To Our {GIFT_CONFIG.year}
+                    </p>
+                  </div>
+
+                  <h3 className="font-serif text-[1.55rem] sm:text-[1.75rem] leading-[1.18] text-[#351F26]">
+                    A wish you once made to this song
+                  </h3>
+
+                  <div className="space-y-3 font-serif text-[1.08rem] sm:text-[1.14rem] leading-[1.7] text-[#4A2B34]">
+                    <p>
+                      Back on New Year&apos;s Day 2024, you listened to{" "}
+                      <span className="italic font-medium text-[#7D182D]">
+                        Lucky
+                      </span>{" "}
+                      and wrote that you hoped to be loved the way this song
+                      feels.
+                    </p>
+                    <p className="italic text-[#351F26]">
+                      I hope your manifestation has been answered with me right
+                      here beside you, {GIFT_CONFIG.recipientName}.
+                    </p>
+                  </div>
+
+                  <p className="pt-2 font-script text-[1.55rem] leading-none text-[#7D182D]">
+                    Always right beside you, {GIFT_CONFIG.senderRealName}
+                  </p>
+                </div>
+              </div>
+            </section>
 
             <div className="mt-7 flex justify-center">
               <button

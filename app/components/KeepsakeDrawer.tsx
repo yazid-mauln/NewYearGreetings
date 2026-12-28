@@ -17,9 +17,8 @@ interface KeepsakeDrawerProps {
   onToggle: () => void;
   activeTrack: MixtapeTrack;
   isTrackPlaying: boolean;
-  hasStartedTrack: boolean;
-  iframeKey: number;
   youtubeIframeRef: React.RefObject<HTMLIFrameElement | null>;
+  onYoutubeIframeLoad: () => void;
   onToggleTrack: (track: MixtapeTrack) => void;
   isVoiceNotePlaying: boolean;
   voiceNoteProgress: number;
@@ -45,9 +44,8 @@ export function KeepsakeDrawer({
   onToggle,
   activeTrack,
   isTrackPlaying,
-  hasStartedTrack,
-  iframeKey,
   youtubeIframeRef,
+  onYoutubeIframeLoad,
   onToggleTrack,
   isVoiceNotePlaying,
   voiceNoteProgress,
@@ -56,10 +54,11 @@ export function KeepsakeDrawer({
   onTriggerBouquetBloom,
 }: KeepsakeDrawerProps) {
   const { keepsake } = GIFT_CONFIG;
+  const initialTrack = GIFT_CONFIG.tracks[0];
 
-  const youtubeSrc = `https://www.youtube.com/embed/${activeTrack.youtubeId}?enablejsapi=1&rel=0&modestbranding=1&playsinline=1&loop=1&playlist=${activeTrack.youtubeId}${
-    hasStartedTrack ? "&autoplay=1" : ""
-  }`;
+  // Keep a single persistent YouTube player mounted; track switches use loadVideoById
+  // over postMessage so audio switches immediately without losing browser autoplay unlock.
+  const youtubeSrc = `https://www.youtube.com/embed/${initialTrack.youtubeId}?enablejsapi=1&rel=0&modestbranding=1&playsinline=1&loop=1&playlist=${initialTrack.youtubeId}&autoplay=1`;
 
   return (
     <>
@@ -247,10 +246,11 @@ export function KeepsakeDrawer({
           <div className="overflow-hidden rounded-[16px] bg-black shadow-sm">
             <div className="relative aspect-video w-full">
               <iframe
-                key={`${activeTrack.id}-${iframeKey}`}
                 ref={youtubeIframeRef}
                 src={youtubeSrc}
+                onLoad={onYoutubeIframeLoad}
                 title={`${activeTrack.title} - ${activeTrack.artist}`}
+                referrerPolicy="strict-origin-when-cross-origin"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
                 className="h-full w-full border-0"

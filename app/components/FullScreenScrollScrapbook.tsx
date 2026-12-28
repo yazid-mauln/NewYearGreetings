@@ -6,21 +6,13 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GIFT_CONFIG } from "../data/gift-config";
 import {
-  PHOTO_BY_ID,
+  BOOK_PAGE_PHOTOS,
   SCRAPBOOK_PHOTOS,
   type ArchivePhoto,
 } from "../data/memories-v2";
 import { assetPath } from "../lib/asset-path";
-import {
-  smoothScrollTo,
-  startSmoothScroll,
-  stopSmoothScroll,
-} from "../lib/motion-engine";
-import {
-  playCameraShutter,
-  playCassetteClick,
-  playPageFlip,
-} from "../lib/sound-engine";
+import { startSmoothScroll, stopSmoothScroll } from "../lib/motion-engine";
+import { playCameraShutter, playCassetteClick } from "../lib/sound-engine";
 import { CloseIcon, HeartIcon } from "./icons";
 
 if (typeof window !== "undefined") {
@@ -82,15 +74,6 @@ const CLOCK_POSITIONS = [
   { x: 14, y: 50 },
   { x: 18, y: 31 },
   { x: 31, y: 18 },
-];
-
-const CHAPTER_PROGRESS_STOPS = [0, 0.165, 0.325, 0.485, 0.65];
-const CHAPTER_LABELS = [
-  "Page 1 · Made with Love",
-  "Page 2 · Why I Love You",
-  "Page 3 · Missing You",
-  "Page 4 · My Vow to You",
-  "All 109 Photos",
 ];
 
 function CutoutLetter({
@@ -191,25 +174,35 @@ interface ThreadAnchor {
   isTopRow: boolean;
 }
 
+interface ThreadOrnament {
+  x: number;
+  y: number;
+  size: number;
+  kind: "heart" | "infinity" | "swirl";
+}
+
 interface ThreadGeometry {
   width: number;
   height: number;
   d: string;
   anchors: ThreadAnchor[];
+  ornaments: ThreadOrnament[];
   endX: number;
   endY: number;
 }
 
 /**
  * Generates an organic, C1-smooth crimson silk "Red Thread of Fate" SVG path
- * starting from the "To my dearest Helena" wax seal and weaving directly from
- * one photograph's polaroid border to the next across all 60 photos.
+ * starting from the "To my dearest Jinji" wax seal and weaving directly from
+ * one photograph's polaroid border to the next across all 100 photos,
+ * curling into single-stroke calligraphic hearts, infinity loops, and ribbon swirls.
  */
 function buildPhotoToPhotoThreadPath(
   startPt: ThreadAnchor,
-  anchors: ThreadAnchor[]
-): string {
-  if (anchors.length === 0) return "";
+  anchors: ThreadAnchor[],
+  compact = false
+): { d: string; ornaments: ThreadOrnament[] } {
+  if (anchors.length === 0) return { d: "", ornaments: [] };
   const pts = [startPt, ...anchors];
   const fmt = (n: number) => n.toFixed(1);
 
@@ -220,6 +213,15 @@ function buildPhotoToPhotoThreadPath(
     return [vx * s, vy * s];
   };
 
+  const motifCycle: ThreadOrnament["kind"][] = [
+    "heart",
+    "swirl",
+    "heart",
+    "infinity",
+  ];
+  let motifCursor = 0;
+  const ornaments: ThreadOrnament[] = [];
+
   let d = `M ${fmt(pts[0].x)} ${fmt(pts[0].y)}`;
 
   for (let i = 0; i < pts.length - 1; i++) {
@@ -228,13 +230,82 @@ function buildPhotoToPhotoThreadPath(
     const p2 = pts[i + 1];
     const p3 = pts[Math.min(pts.length - 1, i + 2)];
 
-    const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const dist = Math.hypot(dx, dy);
+
+    // Inject calligraphic heart / infinity / swirl flourishes in the open paper corridor
+    // between alternating photos (and wide board transitions) so faces stay 100% unobstructed.
+    const isWideBoardGap = i > 0 && dx > (compact ? 170 : 280);
+    const shouldFlourish =
+      i > 0 &&
+      dist >= (compact ? 112 : 138) &&
+      (isWideBoardGap || i % 2 === 1);
+
+    if (shouldFlourish) {
+      const kind = isWideBoardGap
+        ? motifCursor % 2 === 0
+          ? "heart"
+          : "infinity"
+        : motifCycle[motifCursor % motifCycle.length];
+      motifCursor += 1;
+
+      const mx = p1.x + dx * 0.5;
+      const my = p1.y + dy * 0.5;
+      const baseSize = compact
+        ? Math.min(18, Math.max(13, dist * 0.1))
+        : Math.min(31, Math.max(19, dist * 0.105));
+      const s = isWideBoardGap ? baseSize * 1.18 : baseSize;
+
+      ornaments.push({ x: mx, y: my, size: s, kind });
+
+      if (kind === "heart") {
+        // Continuous single-stroke symmetrical calligraphy heart (♥) centered at (mx, my)
+        const dipX = mx;
+        const dipY = my - s * 0.36;
+        d += ` C ${fmt(p1.x + dx * 0.26)} ${fmt(p1.y + dy * 0.18)}, ${fmt(mx - s * 0.52)} ${fmt(my - s * 0.02)}, ${fmt(dipX)} ${fmt(dipY)}`;
+        // Right lobe crest -> right cheek
+        d += ` C ${fmt(mx + s * 0.28)} ${fmt(my - s * 1.12)}, ${fmt(mx + s * 1.18)} ${fmt(my - s * 0.96)}, ${fmt(mx + s * 0.96)} ${fmt(my - s * 0.2)}`;
+        // Right cheek -> crisp heart tip
+        d += ` C ${fmt(mx + s * 0.8)} ${fmt(my + s * 0.34)}, ${fmt(mx + s * 0.3)} ${fmt(my + s * 0.7)}, ${fmt(mx)} ${fmt(my + s * 0.98)}`;
+        // Heart tip -> left cheek
+        d += ` C ${fmt(mx - s * 0.3)} ${fmt(my + s * 0.7)}, ${fmt(mx - s * 0.8)} ${fmt(my + s * 0.34)}, ${fmt(mx - s * 0.96)} ${fmt(my - s * 0.2)}`;
+        // Left cheek -> left lobe crest -> back to dip
+        d += ` C ${fmt(mx - s * 1.18)} ${fmt(my - s * 0.96)}, ${fmt(mx - s * 0.28)} ${fmt(my - s * 1.12)}, ${fmt(dipX)} ${fmt(dipY)}`;
+        // Glide cleanly out of the dip toward next photo
+        d += ` C ${fmt(mx + s * 0.52)} ${fmt(my + s * 0.06)}, ${fmt(p2.x - dx * 0.26)} ${fmt(p2.y - dy * 0.18)}, ${fmt(p2.x)} ${fmt(p2.y)}`;
+        continue;
+      }
+
+      if (kind === "infinity") {
+        // Continuous single-stroke forever infinity ribbon (∞) entering & exiting smoothly at center
+        d += ` C ${fmt(p1.x + dx * 0.26)} ${fmt(p1.y + dy * 0.22)}, ${fmt(mx - s * 0.45)} ${fmt(my + s * 0.45)}, ${fmt(mx)} ${fmt(my)}`;
+        // Full right lobe clockwise (top-right -> right -> bottom-right -> center)
+        d += ` C ${fmt(mx + s * 0.42)} ${fmt(my - s * 0.78)}, ${fmt(mx + s * 1.18)} ${fmt(my - s * 0.74)}, ${fmt(mx + s * 1.16)} ${fmt(my)}`;
+        d += ` C ${fmt(mx + s * 1.18)} ${fmt(my + s * 0.74)}, ${fmt(mx + s * 0.42)} ${fmt(my + s * 0.78)}, ${fmt(mx)} ${fmt(my)}`;
+        // Full left lobe counter-clockwise (top-left -> left -> bottom-left -> center)
+        d += ` C ${fmt(mx - s * 0.42)} ${fmt(my - s * 0.78)}, ${fmt(mx - s * 1.18)} ${fmt(my - s * 0.74)}, ${fmt(mx - s * 1.16)} ${fmt(my)}`;
+        d += ` C ${fmt(mx - s * 1.18)} ${fmt(my + s * 0.74)}, ${fmt(mx - s * 0.42)} ${fmt(my + s * 0.78)}, ${fmt(mx)} ${fmt(my)}`;
+        // Smooth exit toward next photo
+        d += ` C ${fmt(mx + s * 0.45)} ${fmt(my - s * 0.45)}, ${fmt(p2.x - dx * 0.26)} ${fmt(p2.y - dy * 0.22)}, ${fmt(p2.x)} ${fmt(p2.y)}`;
+        continue;
+      }
+
+      // Motif "swirl": airy single-stroke calligraphic ribbon loop-de-loop
+      const loopSign = p1.isTopRow ? 1 : -1;
+      const topY = my - loopSign * s * 0.88;
+      d += ` C ${fmt(p1.x + dx * 0.26)} ${fmt(p1.y + dy * 0.2)}, ${fmt(mx + s * 0.85)} ${fmt(my + loopSign * s * 0.2)}, ${fmt(mx + s * 0.56)} ${fmt(topY)}`;
+      d += ` C ${fmt(mx + s * 0.25)} ${fmt(topY - loopSign * s * 0.52)}, ${fmt(mx - s * 0.25)} ${fmt(topY - loopSign * s * 0.52)}, ${fmt(mx - s * 0.56)} ${fmt(topY)}`;
+      d += ` C ${fmt(mx - s * 0.85)} ${fmt(my + loopSign * s * 0.2)}, ${fmt(p2.x - dx * 0.26)} ${fmt(p2.y - dy * 0.2)}, ${fmt(p2.x)} ${fmt(p2.y)}`;
+      continue;
+    }
+
     const maxT = Math.min(dist * 0.42, 125);
 
     let [t1x, t1y] = clampVec((p2.x - p0.x) * 0.24, (p2.y - p0.y) * 0.24, maxT);
     const [t2x, t2y] = clampVec((p3.x - p1.x) * 0.24, (p3.y - p1.y) * 0.24, maxT);
 
-    // Graceful outward drape as the thread leaves the "To my dearest Helena" wax seal
+    // Graceful outward drape as the thread leaves the "To my dearest Jinji" wax seal
     if (i === 0) {
       t1x = (p2.x - p1.x) * 0.34;
       t1y = Math.max(38, (p2.y - p1.y) * 0.28);
@@ -255,12 +326,13 @@ function buildPhotoToPhotoThreadPath(
     d += ` C ${fmt(cp1x)} ${fmt(cp1y)}, ${fmt(cp2x)} ${fmt(cp2y)}, ${fmt(p2.x)} ${fmt(p2.y)}`;
   }
 
-  return d;
+  return { d, ornaments };
 }
 
 function measurePhotoToPhotoGeometry(
   track: HTMLElement,
-  startEl: HTMLElement
+  startEl: HTMLElement,
+  compact = false
 ): ThreadGeometry | null {
   const trackRect = track.getBoundingClientRect();
   if (trackRect.width < 120 || trackRect.height < 120) return null;
@@ -290,7 +362,7 @@ function measurePhotoToPhotoGeometry(
     return { x: cx, y, isTopRow, order };
   });
 
-  // Follow strict numerical photo order (1 -> 2 -> 3 -> ... -> 65)
+  // Follow strict numerical photo order (1 -> 2 -> 3 -> ... -> 100)
   anchorsWithOrder.sort((a, b) => {
     if (a.order > 0 && b.order > 0 && a.order !== b.order) {
       return a.order - b.order;
@@ -305,7 +377,7 @@ function measurePhotoToPhotoGeometry(
     isTopRow,
   }));
 
-  const d = buildPhotoToPhotoThreadPath(startPt, anchors);
+  const { d, ornaments } = buildPhotoToPhotoThreadPath(startPt, anchors, compact);
   const last = anchors[anchors.length - 1];
 
   return {
@@ -313,22 +385,24 @@ function measurePhotoToPhotoGeometry(
     height: Math.round(trackRect.height),
     d,
     anchors,
+    ornaments,
     endX: last.x,
     endY: last.y,
   };
 }
 
 /**
- * Computes exact normalized path progress (0..1) where the thread arrives at each photo anchor,
- * so each polaroid's tiny crimson pin illuminates the exact moment the thread reaches it.
+ * Computes exact normalized path progress (0..1) where the thread arrives at each point
+ * in monotonic order along the SVG path.
  */
-function computeAnchorProgresses(
+function computeOrderedPointProgresses(
   mainEl: SVGPathElement,
   totalLen: number,
-  anchors: ThreadAnchor[]
+  targets: Array<{ x: number; y: number }>,
+  pinLast = false
 ): number[] {
-  if (totalLen <= 0 || anchors.length === 0) return [];
-  const samples = Math.max(700, anchors.length * 16);
+  if (totalLen <= 0 || targets.length === 0) return [];
+  const samples = Math.max(900, targets.length * 18);
   const step = totalLen / samples;
   const pts: { s: number; x: number; y: number }[] = [];
   for (let i = 0; i <= samples; i++) {
@@ -338,15 +412,18 @@ function computeAnchorProgresses(
   }
 
   let cursor = 0;
-  return anchors.map((anchor, idx) => {
-    const isLast = idx === anchors.length - 1;
+  return targets.map((target, idx) => {
+    const isLast = pinLast && idx === targets.length - 1;
     if (isLast) return 0.992;
-    const searchEnd = Math.min(pts.length - 1, cursor + Math.ceil((samples / anchors.length) * 2.6));
+    const searchEnd = Math.min(
+      pts.length - 1,
+      cursor + Math.ceil((samples / targets.length) * 3.2)
+    );
     let bestIdx = cursor;
     let bestDist = Infinity;
     for (let j = cursor; j <= searchEnd; j++) {
-      const dx = pts[j].x - anchor.x;
-      const dy = pts[j].y - anchor.y;
+      const dx = pts[j].x - target.x;
+      const dy = pts[j].y - target.y;
       const d2 = dx * dx + dy * dy;
       if (d2 < bestDist) {
         bestDist = d2;
@@ -366,6 +443,8 @@ function applyRedThreadProgress(
   endKnotEl: SVGGElement | null,
   pinsGroupEl: SVGGElement | null,
   pinTriggers: number[],
+  ornamentsGroupEl: SVGGElement | null,
+  ornamentTriggers: number[],
   totalLen: number,
   progress: number
 ) {
@@ -397,6 +476,16 @@ function applyRedThreadProgress(
     }
   }
 
+  if (ornamentsGroupEl && ornamentTriggers.length > 0) {
+    const children = ornamentsGroupEl.children;
+    const count = Math.min(children.length, ornamentTriggers.length);
+    for (let i = 0; i < count; i++) {
+      const el = children[i] as SVGGraphicsElement;
+      const reached = t >= ornamentTriggers[i];
+      el.style.opacity = reached ? "1" : "0";
+    }
+  }
+
   if (endKnotEl) {
     const knotT = Math.max(0, Math.min(1, (t - 0.965) / 0.035));
     endKnotEl.style.opacity = knotT.toFixed(3);
@@ -405,7 +494,6 @@ function applyRedThreadProgress(
 
 export function FullScreenScrollScrapbook() {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
 
   const leaf1Ref = useRef<HTMLDivElement | null>(null);
   const leaf2Ref = useRef<HTMLDivElement | null>(null);
@@ -413,7 +501,6 @@ export function FullScreenScrollScrapbook() {
   const leaf4Ref = useRef<HTMLDivElement | null>(null);
   const wrapStageRef = useRef<HTMLDivElement | null>(null);
   const wrapTrackRef = useRef<HTMLDivElement | null>(null);
-  const progressBarRef = useRef<HTMLDivElement | null>(null);
 
   // Desktop red thread refs (runs from "To my dearest Helena" wax seal -> photo 1 -> ... -> photo 60)
   const redThreadStartRef = useRef<HTMLDivElement | null>(null);
@@ -424,6 +511,8 @@ export function FullScreenScrollScrapbook() {
   const redThreadEndKnotRef = useRef<SVGGElement | null>(null);
   const redThreadPinsRef = useRef<SVGGElement | null>(null);
   const redThreadPinTriggersRef = useRef<number[]>([]);
+  const redThreadOrnamentsRef = useRef<SVGGElement | null>(null);
+  const redThreadOrnamentTriggersRef = useRef<number[]>([]);
   const redThreadLenRef = useRef<number>(0);
   const lastProgressRef = useRef<number>(0);
   const [desktopThreadGeom, setDesktopThreadGeom] =
@@ -440,12 +529,13 @@ export function FullScreenScrollScrapbook() {
   const mobileEndKnotRef = useRef<SVGGElement | null>(null);
   const mobilePinsRef = useRef<SVGGElement | null>(null);
   const mobilePinTriggersRef = useRef<number[]>([]);
+  const mobileOrnamentsRef = useRef<SVGGElement | null>(null);
+  const mobileOrnamentTriggersRef = useRef<number[]>([]);
   const mobileThreadLenRef = useRef<number>(0);
   const [mobileThreadGeom, setMobileThreadGeom] =
     useState<ThreadGeometry | null>(null);
 
   const [activeSpread, setActiveSpread] = useState(0);
-  const [mobilePage, setMobilePage] = useState(0);
   const [selectedPhoto, setSelectedPhoto] = useState<ArchivePhoto | null>(null);
 
   // Interactive handmade craft states
@@ -460,28 +550,20 @@ export function FullScreenScrollScrapbook() {
     nickname,
     affectionateName,
     senderName,
+    senderRealName,
     senderShortName,
     year,
   } = GIFT_CONFIG;
-  const photos = SCRAPBOOK_PHOTOS; // All 109 numbered scrapbook photos (1.jpeg .. 109.jpeg)!
+  const photos = SCRAPBOOK_PHOTOS; // All 100 chronological scrapbook photos (1.jpeg .. 100.jpeg)
+  const bookPhotos = BOOK_PAGE_PHOTOS;
 
-  // 6 featured book-page photos
-  const bookPhotos = {
-    page1Left: PHOTO_BY_ID["wa-14"] ?? photos[0],
-    page1Right: PHOTO_BY_ID["wa-39"] ?? photos[1],
-    page2Right: PHOTO_BY_ID["wa-7"] ?? photos[2],
-    page3RightA: PHOTO_BY_ID["wa-41"] ?? photos[3],
-    page3RightB: PHOTO_BY_ID["wa-3"] ?? photos[4],
-    page4Left: PHOTO_BY_ID["wa-18"] ?? photos[5],
-  };
-
-  // Cleanly split all 109 unique photos in exact order (1..109) across 6 spacious horizontal boards
-  const board1 = photos.slice(0, 18);    // 1..18   (18 photos)
-  const board2 = photos.slice(18, 36);   // 19..36  (18 photos)
-  const board3 = photos.slice(36, 54);   // 37..54  (18 photos)
-  const board4 = photos.slice(54, 72);   // 55..72  (18 photos)
-  const board5 = photos.slice(72, 90);   // 73..90  (18 photos)
-  const board6 = photos.slice(90, 109);  // 91..109 (19 photos)
+  // Cleanly split all 100 unique photos in exact order (1..100) across 6 spacious horizontal boards
+  const board1 = photos.slice(0, 16); // 1..16   (16 photos)
+  const board2 = photos.slice(16, 32); // 17..32  (16 photos)
+  const board3 = photos.slice(32, 50); // 33..50  (18 photos)
+  const board4 = photos.slice(50, 66); // 51..66  (16 photos)
+  const board5 = photos.slice(66, 84); // 67..84  (18 photos)
+  const board6 = photos.slice(84, 100); // 85..100 (16 photos)
 
   const selectedIdx = selectedPhoto
     ? photos.findIndex((p) => p.id === selectedPhoto.id)
@@ -564,10 +646,16 @@ export function FullScreenScrollScrapbook() {
 
     const totalLen = mainEl.getTotalLength();
     redThreadLenRef.current = totalLen;
-    redThreadPinTriggersRef.current = computeAnchorProgresses(
+    redThreadPinTriggersRef.current = computeOrderedPointProgresses(
       mainEl,
       totalLen,
-      desktopThreadGeom.anchors
+      desktopThreadGeom.anchors,
+      true
+    );
+    redThreadOrnamentTriggersRef.current = computeOrderedPointProgresses(
+      mainEl,
+      totalLen,
+      desktopThreadGeom.ornaments
     );
     const dashStr = `${totalLen.toFixed(1)} ${totalLen.toFixed(1)}`;
     if (shadowEl) shadowEl.style.strokeDasharray = dashStr;
@@ -585,18 +673,19 @@ export function FullScreenScrollScrapbook() {
       redThreadEndKnotRef.current,
       redThreadPinsRef.current,
       redThreadPinTriggersRef.current,
+      redThreadOrnamentsRef.current,
+      redThreadOrnamentTriggersRef.current,
       totalLen,
       threadT
     );
   }, [desktopThreadGeom]);
 
-  // Measure & sync mobile horizontal gallery red thread when mobilePage === 4
+  // Measure & sync mobile horizontal gallery red thread
   const syncMobileRedThread = useCallback(() => {
     const scroller = mobileScrollerRef.current;
     if (!scroller || mobileThreadLenRef.current <= 0) return;
     const maxScroll = Math.max(1, scroller.scrollWidth - scroller.clientWidth);
     const ratio = Math.max(0, Math.min(1, scroller.scrollLeft / maxScroll));
-    // Start slightly emerged (~4%) from "To my dearest Helena", reaching 100% at photo #60
     const threadT = 0.04 + ratio * 0.96;
     applyRedThreadProgress(
       mobileShadowRef.current,
@@ -606,19 +695,20 @@ export function FullScreenScrollScrapbook() {
       mobileEndKnotRef.current,
       mobilePinsRef.current,
       mobilePinTriggersRef.current,
+      mobileOrnamentsRef.current,
+      mobileOrnamentTriggersRef.current,
       mobileThreadLenRef.current,
       threadT
     );
   }, []);
 
   useEffect(() => {
-    if (mobilePage !== 4) return;
     const track = mobileTrackRef.current;
     const startEl = mobileStartRef.current;
     if (!track || !startEl) return;
 
     const measure = () => {
-      const next = measurePhotoToPhotoGeometry(track, startEl);
+      const next = measurePhotoToPhotoGeometry(track, startEl, true);
       if (!next) return;
       setMobileThreadGeom(next);
     };
@@ -630,7 +720,7 @@ export function FullScreenScrollScrapbook() {
       window.cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [mobilePage]);
+  }, []);
 
   useEffect(() => {
     const mainEl = mobileMainRef.current;
@@ -640,10 +730,16 @@ export function FullScreenScrollScrapbook() {
 
     const totalLen = mainEl.getTotalLength();
     mobileThreadLenRef.current = totalLen;
-    mobilePinTriggersRef.current = computeAnchorProgresses(
+    mobilePinTriggersRef.current = computeOrderedPointProgresses(
       mainEl,
       totalLen,
-      mobileThreadGeom.anchors
+      mobileThreadGeom.anchors,
+      true
+    );
+    mobileOrnamentTriggersRef.current = computeOrderedPointProgresses(
+      mainEl,
+      totalLen,
+      mobileThreadGeom.ornaments
     );
     const dashStr = `${totalLen.toFixed(1)} ${totalLen.toFixed(1)}`;
     if (shadowEl) shadowEl.style.strokeDasharray = dashStr;
@@ -678,14 +774,10 @@ export function FullScreenScrollScrapbook() {
         ];
         const wrapStage = wrapStageRef.current;
         const wrapTrack = wrapTrackRef.current;
-        const progressBar = progressBarRef.current;
 
         const applyProgress = (p: number) => {
           const clamped = Math.max(0, Math.min(1, p));
           lastProgressRef.current = clamped;
-          if (progressBar) {
-            progressBar.style.transform = `scaleX(${clamped.toFixed(4)})`;
-          }
 
           const spreadIdx =
             clamped < 0.085
@@ -742,6 +834,8 @@ export function FullScreenScrollScrapbook() {
               redThreadEndKnotRef.current,
               redThreadPinsRef.current,
               redThreadPinTriggersRef.current,
+              redThreadOrnamentsRef.current,
+              redThreadOrnamentTriggersRef.current,
               redThreadLenRef.current,
               threadT
             );
@@ -761,11 +855,8 @@ export function FullScreenScrollScrapbook() {
           onUpdate: (self) => applyProgress(self.progress),
         });
 
-        scrollTriggerRef.current = st;
-
         return () => {
           st.kill();
-          scrollTriggerRef.current = null;
         };
       },
       section
@@ -773,18 +864,6 @@ export function FullScreenScrollScrapbook() {
 
     return () => mm.revert();
   }, []);
-
-  const jumpToChapter = (idx: number) => {
-    playPageFlip();
-    const st = scrollTriggerRef.current;
-    if (st && window.innerWidth >= 768) {
-      const targetProgress = CHAPTER_PROGRESS_STOPS[idx] ?? 0;
-      const targetY = st.start + (st.end - st.start) * targetProgress;
-      smoothScrollTo(targetY);
-      return;
-    }
-    setMobilePage(idx);
-  };
 
   /**
    * LUXURY EDITORIAL LEFT PAGES (0..4)
@@ -1409,7 +1488,7 @@ export function FullScreenScrollScrapbook() {
         {renderOrderedPhotoStrip(board1, 1, "top")}
       </div>
 
-      {/* BOARD 2 (Photos 19..36): Yellow Sticky Note + Photos 19..36 */}
+      {/* BOARD 2 (Photos 17..32): Yellow Sticky Note + Photos 17..32 */}
       <div className="archival-paper-blush relative shrink-0 w-max min-w-[96vw] lg:min-w-[94vw] h-full border-r border-[#9E6B73]/25 px-8 sm:px-14 pt-16 pb-20 flex items-stretch gap-7">
         <div className="relative z-[18] shrink-0 self-center rounded-[8px] bg-[#FFF7DF] px-5 py-4 border border-[#E5D39E] shadow-md -rotate-2 max-w-[210px]">
           <p className="font-script text-[1.45rem] leading-tight text-[#52391C]">
@@ -1417,10 +1496,10 @@ export function FullScreenScrollScrapbook() {
           </p>
         </div>
 
-        {renderOrderedPhotoStrip(board2, 19, "top")}
+        {renderOrderedPhotoStrip(board2, 17, "top")}
       </div>
 
-      {/* BOARD 3 (Photos 37..54): Vintage Postcard + Photos 37..54 */}
+      {/* BOARD 3 (Photos 33..50): Vintage Postcard + Photos 33..50 */}
       <div className="archival-paper relative shrink-0 w-max min-w-[96vw] lg:min-w-[94vw] h-full border-r border-[#9E6B73]/25 px-8 sm:px-14 pt-16 pb-20 flex items-stretch gap-7">
         <div className="relative z-[18] shrink-0 self-center rounded-[8px] bg-[#FAF1DE] px-6 py-5 text-[#453127] shadow-[0_14px_30px_rgba(52,24,18,0.14)] border border-[#DFCEB2] -rotate-1 max-w-[310px]">
           <p className="font-script text-[1.45rem] leading-[1.24] text-[#4D3428]">
@@ -1432,10 +1511,10 @@ export function FullScreenScrollScrapbook() {
           </p>
         </div>
 
-        {renderOrderedPhotoStrip(board3, 37, "top")}
+        {renderOrderedPhotoStrip(board3, 33, "top")}
       </div>
 
-      {/* BOARD 4 (Photos 55..72): Admit Two Ticket + Crimson Hearts + Photos 55..72 */}
+      {/* BOARD 4 (Photos 51..66): Admit Two Ticket + Crimson Hearts + Photos 51..66 */}
       <div className="archival-paper-blush relative shrink-0 w-max min-w-[96vw] lg:min-w-[94vw] h-full border-r border-[#9E6B73]/25 px-8 sm:px-14 pt-16 pb-20 flex items-stretch gap-7">
         <div className="relative z-[18] shrink-0 self-center space-y-2.5 max-w-[235px]">
           <div className="rounded-[8px] border-2 border-dashed border-[#B28E74] bg-[#F6EAD4] px-4 py-3 text-[#3E2A20] shadow-sm -rotate-2">
@@ -1443,7 +1522,7 @@ export function FullScreenScrollScrapbook() {
               ADMIT TWO · NEW YEAR {year}
             </p>
             <p className="font-serif text-[1.1rem] font-semibold">
-              {recipientName} &amp; {senderName}
+              {recipientName} &amp; {senderRealName}
             </p>
           </div>
           <div className="rounded-[18px] bg-[#9E1930] px-4 py-2 text-center shadow-md rotate-2">
@@ -1453,10 +1532,10 @@ export function FullScreenScrollScrapbook() {
           </div>
         </div>
 
-        {renderOrderedPhotoStrip(board4, 55, "top")}
+        {renderOrderedPhotoStrip(board4, 51, "top")}
       </div>
 
-      {/* BOARD 5 (Photos 73..90): Botanical Spread + Photos 73..90 */}
+      {/* BOARD 5 (Photos 67..84): Botanical Spread + Photos 67..84 */}
       <div className="archival-paper relative shrink-0 w-max min-w-[96vw] lg:min-w-[94vw] h-full border-r border-[#9E6B73]/25 px-8 sm:px-14 pt-16 pb-20 flex items-stretch gap-7">
         <div className="pointer-events-none absolute left-10 top-14 z-[1] h-24 w-24 opacity-75">
           <Image
@@ -1468,10 +1547,10 @@ export function FullScreenScrollScrapbook() {
           />
         </div>
 
-        {renderOrderedPhotoStrip(board5, 73, "top")}
+        {renderOrderedPhotoStrip(board5, 67, "top")}
       </div>
 
-      {/* BOARD 6 (Photos 91..109): Grand Finale Calligraphy + Crimson Peony + Photos 91..109 */}
+      {/* BOARD 6 (Photos 85..100): Grand Finale Calligraphy + Crimson Peony + Photos 85..100 */}
       <div className="archival-paper-blush relative shrink-0 w-max min-w-[100vw] lg:min-w-[98vw] h-full px-8 sm:px-14 pt-16 pb-20 flex items-stretch gap-8">
         <div className="relative z-[18] shrink-0 self-center max-w-[330px] w-full">
           <div className="rounded-[12px] bg-[#FFFDF9] px-7 py-8 text-[#381C24] shadow-[0_18px_42px_rgba(52,16,24,0.16)] border border-[#E6CCD2] -rotate-1">
@@ -1502,7 +1581,7 @@ export function FullScreenScrollScrapbook() {
           </div>
         </div>
 
-        {renderOrderedPhotoStrip(board6, 91, "top")}
+        {renderOrderedPhotoStrip(board6, 85, "top")}
       </div>
 
       {/* SCROLL-DRAWN CRIMSON SILK "RED THREAD OF FATE"
@@ -1583,33 +1662,108 @@ export function FullScreenScrollScrapbook() {
             ))}
           </g>
 
-          {/* Leading silk tip gliding forward in sync with scroll */}
-          <g
-            ref={redThreadTipRef}
-            style={{ opacity: 0 }}
-          >
-            <circle r={9} fill="rgba(201, 28, 56, 0.22)" />
+          {/* Animated blooming heart glows & sparkling stars appearing as each motif completes */}
+          <g ref={redThreadOrnamentsRef}>
+            {desktopThreadGeom.ornaments.map((orn, idx) => (
+              <g
+                key={`orn-d-${idx}`}
+                transform={`translate(${orn.x.toFixed(1)}, ${orn.y.toFixed(1)})`}
+                style={{ opacity: 0, transition: "opacity 360ms ease-out" }}
+              >
+                {orn.kind === "heart" ? (
+                  <g className="thread-ornament-float">
+                    <path
+                      d={`M0 ${(orn.size * 0.72).toFixed(1)} C${(-orn.size * 0.74).toFixed(1)} ${(orn.size * 0.2).toFixed(1)} ${(-orn.size * 0.82).toFixed(1)} ${(-orn.size * 0.62).toFixed(1)} 0 ${(-orn.size * 0.24).toFixed(1)} C${(orn.size * 0.82).toFixed(1)} ${(-orn.size * 0.62).toFixed(1)} ${(orn.size * 0.74).toFixed(1)} ${(orn.size * 0.2).toFixed(1)} 0 ${(orn.size * 0.72).toFixed(1)} Z`}
+                      fill="rgba(214, 42, 74, 0.14)"
+                    />
+                    <path
+                      d="M0 3.2 C-3 1 -4.8 -0.8 -4.8 -2.6 C-4.8 -4.1 -3.6 -5.2 -2.1 -5.2 C-1.1 -5.2 -0.3 -4.6 0 -3.9 C0.3 -4.6 1.1 -5.2 2.1 -5.2 C3.6 -5.2 4.8 -4.1 4.8 -2.6 C4.8 -0.8 3 1 0 3.2 Z"
+                      transform={`translate(${(orn.size * 0.88).toFixed(1)}, ${(-orn.size * 0.86).toFixed(1)}) rotate(14)`}
+                      fill="#C92240"
+                      opacity="0.82"
+                    />
+                    <path
+                      d="M0 -6 L1.4 -1.4 L6 0 L1.4 1.4 L0 6 L-1.4 1.4 L-6 0 L-1.4 -1.4 Z"
+                      transform={`translate(${(-orn.size * 0.9).toFixed(1)}, ${(orn.size * 0.72).toFixed(1)})`}
+                      fill="#D99452"
+                      className="thread-ornament-twinkle"
+                    />
+                  </g>
+                ) : orn.kind === "infinity" ? (
+                  <g className="thread-ornament-twinkle">
+                    <path
+                      d="M0 -5.5 L1.3 -1.3 L5.5 0 L1.3 1.3 L0 5.5 L-1.3 1.3 L-5.5 0 L-1.3 -1.3 Z"
+                      transform={`translate(${(-orn.size * 0.6).toFixed(1)}, 0)`}
+                      fill="#C92240"
+                      opacity="0.72"
+                    />
+                    <path
+                      d="M0 -5.5 L1.3 -1.3 L5.5 0 L1.3 1.3 L0 5.5 L-1.3 1.3 L-5.5 0 L-1.3 -1.3 Z"
+                      transform={`translate(${(orn.size * 0.6).toFixed(1)}, 0)`}
+                      fill="#D99452"
+                      opacity="0.85"
+                    />
+                  </g>
+                ) : (
+                  <g className="thread-ornament-twinkle">
+                    <path
+                      d="M0 -5 L1.2 -1.2 L5 0 L1.2 1.2 L0 5 L-1.2 1.2 L-5 0 L-1.2 -1.2 Z"
+                      transform={`translate(0, ${(-orn.size * 0.35).toFixed(1)})`}
+                      fill="#C92240"
+                      opacity="0.78"
+                    />
+                  </g>
+                )}
+              </g>
+            ))}
+          </g>
+
+          {/* Animated glowing crimson heart nib leading the silk thread as you scroll */}
+          <g ref={redThreadTipRef} style={{ opacity: 0 }}>
             <circle
-              r={4.2}
-              fill="#B81632"
-              stroke="#FFE6EA"
-              strokeWidth={1.2}
+              r={12}
+              fill="rgba(201, 28, 56, 0.28)"
+              className="thread-nib-halo"
+            />
+            <path
+              d="M0 5.2 C-4.8 1.6 -7.6 -1.2 -7.6 -4.1 C-7.6 -6.5 -5.7 -8.2 -3.4 -8.2 C-1.8 -8.2 -0.6 -7.4 0 -6.2 C0.6 -7.4 1.8 -8.2 3.4 -8.2 C5.7 -8.2 7.6 -6.5 7.6 -4.1 C7.6 -1.2 4.8 1.6 0 5.2 Z"
+              fill="#C41634"
+              stroke="#FFF6F7"
+              strokeWidth={1.3}
             />
           </g>
 
-          {/* Crimson heart-knot blooming at the very last photo */}
+          {/* Grand finale double-bloom crimson heart-knot at photo #100 */}
           <g
             ref={redThreadEndKnotRef}
             transform={`translate(${desktopThreadGeom.endX.toFixed(1)}, ${desktopThreadGeom.endY.toFixed(1)})`}
             style={{ opacity: 0 }}
           >
-            <circle r={12} fill="rgba(184, 22, 50, 0.18)" />
-            <path
-              d="M0 5.5 C-5 1.8 -8 -1.2 -8 -4.4 C-8 -7 -6 -8.8 -3.6 -8.8 C-1.9 -8.8 -0.6 -7.9 0 -6.7 C0.6 -7.9 1.9 -8.8 3.6 -8.8 C6 -8.8 8 -7 8 -4.4 C8 -1.2 5 1.8 0 5.5 Z"
-              fill="#A6142C"
-              stroke="#FFF6F7"
-              strokeWidth={1.1}
+            <circle
+              r={18}
+              fill="rgba(201, 28, 56, 0.22)"
+              className="thread-nib-halo"
             />
+            <g className="thread-ornament-float">
+              <path
+                d="M0 7.5 C-6.8 2.4 -10.8 -1.6 -10.8 -5.8 C-10.8 -9.2 -8.1 -11.6 -4.8 -11.6 C-2.5 -11.6 -0.8 -10.4 0 -8.8 C0.8 -10.4 2.5 -11.6 4.8 -11.6 C8.1 -11.6 10.8 -9.2 10.8 -5.8 C10.8 -1.6 6.8 2.4 0 7.5 Z"
+                fill="#A6142C"
+                stroke="#FFF6F7"
+                strokeWidth={1.35}
+              />
+              <path
+                d="M0 -5.5 L1.3 -1.3 L5.5 0 L1.3 1.3 L0 5.5 L-1.3 1.3 L-5.5 0 L-1.3 -1.3 Z"
+                transform="translate(13, -12)"
+                fill="#D99452"
+                className="thread-ornament-twinkle"
+              />
+              <path
+                d="M0 -4.5 L1 -1 L4.5 0 L1 1 L0 4.5 L-1 1 L-4.5 0 L-1 -1 Z"
+                transform="translate(-14, -9)"
+                fill="#C92240"
+                className="thread-ornament-twinkle"
+              />
+            </g>
           </g>
         </svg>
       ) : null}
@@ -1732,7 +1886,7 @@ export function FullScreenScrollScrapbook() {
           </div>
         </div>
 
-        {/* PHASE 5 OVERLAY: 100% SOLID HORIZONTAL-SCROLL 60-PHOTO WRAP-UP */}
+        {/* PHASE 5 OVERLAY: 100% SOLID HORIZONTAL-SCROLL 100-PHOTO WRAP-UP */}
         <div
           ref={wrapStageRef}
           style={{ opacity: 0, pointerEvents: "none" }}
@@ -1740,224 +1894,181 @@ export function FullScreenScrollScrapbook() {
         >
           {renderHorizontal60WrapUpTrack()}
         </div>
-
-        {/* Bottom-Center Discreet Scroll Book Indicator & Clickable Page Pills */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-3.5 z-[60] flex flex-col items-center gap-1.5 px-4">
-          <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-[#36111B]/86 backdrop-blur-md px-4 py-1.5 text-[#FFF8F5] shadow-xl border border-white/15">
-            <span className="text-[12px] font-medium pr-2 border-r border-white/20">
-              {CHAPTER_LABELS[activeSpread]}
-            </span>
-            <div
-              role="tablist"
-              aria-label="Jump to scrapbook page"
-              className="flex items-center gap-1.5"
-            >
-              {CHAPTER_LABELS.map((label, idx) => (
-                <button
-                  key={label}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeSpread === idx}
-                  aria-label={label}
-                  onClick={() => jumpToChapter(idx)}
-                  className={`h-7 min-w-7 rounded-full px-2 text-[12px] font-medium transition-colors cursor-pointer ${
-                    activeSpread === idx
-                      ? "bg-[#FFFDF9] text-[#6E1426]"
-                      : "bg-white/12 text-white/90 hover:bg-white/25"
-                  }`}
-                >
-                  {idx === 4 ? String(photos.length) : idx + 1}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="h-1 w-48 rounded-full bg-[#36111B]/30 overflow-hidden">
-            <div
-              ref={progressBarRef}
-              className="h-full w-full origin-left bg-[#8F1D34]"
-              style={{ transform: "scaleX(0)" }}
-            />
-          </div>
-        </div>
       </div>
 
       {/* =====================================================================
-          MOBILE FULL-SCREEN BOOK VIEW + UNCROPPED HORIZONTAL SWIPE 60 PHOTOS
+          MOBILE FULL-SCREEN BOOK PAGES + UNCROPPED HORIZONTAL SWIPE 100 PHOTOS
          ===================================================================== */}
-      <div className="md:hidden w-full min-h-[100svh] flex flex-col justify-between archival-paper">
-        <div className="pt-14 px-4 pb-2 flex items-center justify-between text-[#5A1828]">
-          <h2 className="font-serif italic text-[1.45rem] leading-none">
-            {CHAPTER_LABELS[mobilePage]}
-          </h2>
-          <span className="text-[12px] font-medium">{mobilePage + 1} / 5</span>
-        </div>
-
-        {mobilePage < 4 ? (
-          <div className="flex-1 divide-y divide-[#9E6B73]/25">
-            {renderLeftPage(mobilePage)}
-            {renderRightPage(mobilePage)}
+      <div className="md:hidden w-full archival-paper">
+        {[0, 1, 2, 3].map((spreadIdx) => (
+          <div
+            key={`mobile-spread-${spreadIdx}`}
+            className="divide-y divide-[#9E6B73]/25 border-b border-[#9E6B73]/30"
+          >
+            {renderLeftPage(spreadIdx)}
+            {renderRightPage(spreadIdx)}
           </div>
-        ) : (
-          <div className="flex-1 flex flex-col justify-center py-3">
-            <p className="px-4 pb-2 text-[13px] font-serif italic text-[#6A414B]">
-              Swipe to follow the red thread across all {photos.length} photos
-            </p>
+        ))}
+
+        <div className="flex flex-col justify-center py-8 pb-20">
+          <p className="px-4 pb-2 text-[13px] font-serif italic text-[#6A414B]">
+            Swipe to follow the red thread across all {photos.length} photos
+          </p>
+          <div
+            ref={mobileScrollerRef}
+            onScroll={syncMobileRedThread}
+            className="w-full overflow-x-auto px-4 pb-4"
+          >
             <div
-              ref={mobileScrollerRef}
-              onScroll={syncMobileRedThread}
-              className="w-full overflow-x-auto px-4 pb-4"
+              ref={mobileTrackRef}
+              className="relative flex items-center gap-4 w-max py-2"
             >
-              <div
-                ref={mobileTrackRef}
-                className="relative flex items-center gap-4 w-max py-2"
-              >
-                <div className="relative z-[18] shrink-0 rounded-[10px] bg-[#FFFDF9] px-5 py-5 text-[#381C24] shadow-[0_12px_26px_rgba(52,16,24,0.14)] border border-[#E7CDD2] -rotate-1 w-[225px]">
-                  <h3 className="font-serif italic text-[1.6rem] leading-[1.1] text-[#7A1B30]">
-                    To my dearest {nickname}
-                  </h3>
-                  <p className="mt-2 font-serif italic text-[0.9rem] leading-relaxed text-[#63454E]">
-                    All {photos.length} memories of us, linked by one red thread
-                    into {year}.
-                  </p>
-                  <div
-                    ref={mobileStartRef}
-                    className="absolute -right-3 -bottom-3 z-[20]"
-                  >
-                    <WaxSealBadge className="!h-10 !w-10 !ring-2" />
-                  </div>
+              <div className="relative z-[18] shrink-0 rounded-[10px] bg-[#FFFDF9] px-5 py-5 text-[#381C24] shadow-[0_12px_26px_rgba(52,16,24,0.14)] border border-[#E7CDD2] -rotate-1 w-[225px]">
+                <h3 className="font-serif italic text-[1.6rem] leading-[1.1] text-[#7A1B30]">
+                  To my dearest {nickname}
+                </h3>
+                <p className="mt-2 font-serif italic text-[0.9rem] leading-relaxed text-[#63454E]">
+                  All {photos.length} memories of us, linked by one red thread
+                  into {year}.
+                </p>
+                <div
+                  ref={mobileStartRef}
+                  className="absolute -right-3 -bottom-3 z-[20]"
+                >
+                  <WaxSealBadge className="!h-10 !w-10 !ring-2" />
                 </div>
-
-                <div className="relative z-[10] grid grid-rows-2 grid-flow-col gap-3.5 w-max items-center">
-                  {photos.map((photo, idx) => (
-                    <NaturalPolaroid
-                      key={photo.id}
-                      photo={photo}
-                      onOpen={openPhoto}
-                      threadOrder={idx + 1}
-                      heightClass="h-[195px]"
-                      tiltClass={idx % 2 === 0 ? "-rotate-1" : "rotate-1"}
-                    />
-                  ))}
-                </div>
-
-                {mobileThreadGeom ? (
-                  <svg
-                    aria-hidden="true"
-                    width={mobileThreadGeom.width}
-                    height={mobileThreadGeom.height}
-                    viewBox={`0 0 ${mobileThreadGeom.width} ${mobileThreadGeom.height}`}
-                    className="pointer-events-none absolute inset-0 z-[14] overflow-visible"
-                  >
-                    <defs>
-                      <linearGradient
-                        id="red-thread-silk-mobile"
-                        x1="0%"
-                        y1="0%"
-                        x2="100%"
-                        y2="0%"
-                      >
-                        <stop offset="0%" stopColor="#860D21" />
-                        <stop offset="50%" stopColor="#C91C38" />
-                        <stop offset="100%" stopColor="#8A0E23" />
-                      </linearGradient>
-                    </defs>
-                    <path
-                      ref={mobileShadowRef}
-                      d={mobileThreadGeom.d}
-                      transform="translate(0, 3.5)"
-                      fill="none"
-                      stroke="rgba(54, 8, 18, 0.22)"
-                      strokeWidth={3.6}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      ref={mobileMainRef}
-                      d={mobileThreadGeom.d}
-                      fill="none"
-                      stroke="url(#red-thread-silk-mobile)"
-                      strokeWidth={2.5}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      ref={mobileSheenRef}
-                      d={mobileThreadGeom.d}
-                      transform="translate(0, -0.5)"
-                      fill="none"
-                      stroke="rgba(255, 214, 220, 0.42)"
-                      strokeWidth={0.85}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <g ref={mobilePinsRef}>
-                      {mobileThreadGeom.anchors.slice(0, -1).map((pt, idx) => (
-                        <circle
-                          key={`pin-m-${idx}`}
-                          cx={pt.x.toFixed(1)}
-                          cy={pt.y.toFixed(1)}
-                          r={2.8}
-                          fill="#A8142E"
-                          stroke="#FFF7F8"
-                          strokeWidth={1}
-                          style={{ opacity: 0, transition: "opacity 180ms ease-out" }}
-                        />
-                      ))}
-                    </g>
-                    <g ref={mobileTipRef} style={{ opacity: 0 }}>
-                      <circle r={7} fill="rgba(201, 28, 56, 0.22)" />
-                      <circle
-                        r={3.5}
-                        fill="#B81632"
-                        stroke="#FFE6EA"
-                        strokeWidth={1.1}
-                      />
-                    </g>
-                    <g
-                      ref={mobileEndKnotRef}
-                      transform={`translate(${mobileThreadGeom.endX.toFixed(1)}, ${mobileThreadGeom.endY.toFixed(1)})`}
-                      style={{ opacity: 0 }}
-                    >
-                      <circle r={10} fill="rgba(184, 22, 50, 0.18)" />
-                      <path
-                        d="M0 4.5 C-4.2 1.4 -6.8 -1 -6.8 -3.6 C-6.8 -5.8 -5 -7.3 -3 -7.3 C-1.6 -7.3 -0.5 -6.5 0 -5.5 C0.5 -6.5 1.6 -7.3 3 -7.3 C5 -7.3 6.8 -5.8 6.8 -3.6 C6.8 -1 4.2 1.4 0 4.5 Z"
-                        fill="#A6142C"
-                        stroke="#FFF6F7"
-                        strokeWidth={1}
-                      />
-                    </g>
-                  </svg>
-                ) : null}
               </div>
+
+              <div className="relative z-[10] grid grid-rows-2 grid-flow-col gap-3.5 w-max items-center">
+                {photos.map((photo, idx) => (
+                  <NaturalPolaroid
+                    key={photo.id}
+                    photo={photo}
+                    onOpen={openPhoto}
+                    threadOrder={idx + 1}
+                    heightClass="h-[195px]"
+                    tiltClass={idx % 2 === 0 ? "-rotate-1" : "rotate-1"}
+                  />
+                ))}
+              </div>
+
+              {mobileThreadGeom ? (
+                <svg
+                  aria-hidden="true"
+                  width={mobileThreadGeom.width}
+                  height={mobileThreadGeom.height}
+                  viewBox={`0 0 ${mobileThreadGeom.width} ${mobileThreadGeom.height}`}
+                  className="pointer-events-none absolute inset-0 z-[14] overflow-visible"
+                >
+                  <defs>
+                    <linearGradient
+                      id="red-thread-silk-mobile"
+                      x1="0%"
+                      y1="0%"
+                      x2="100%"
+                      y2="0%"
+                    >
+                      <stop offset="0%" stopColor="#860D21" />
+                      <stop offset="50%" stopColor="#C91C38" />
+                      <stop offset="100%" stopColor="#8A0E23" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    ref={mobileShadowRef}
+                    d={mobileThreadGeom.d}
+                    transform="translate(0, 3.5)"
+                    fill="none"
+                    stroke="rgba(54, 8, 18, 0.22)"
+                    strokeWidth={3.6}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    ref={mobileMainRef}
+                    d={mobileThreadGeom.d}
+                    fill="none"
+                    stroke="url(#red-thread-silk-mobile)"
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    ref={mobileSheenRef}
+                    d={mobileThreadGeom.d}
+                    transform="translate(0, -0.5)"
+                    fill="none"
+                    stroke="rgba(255, 214, 220, 0.42)"
+                    strokeWidth={0.85}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <g ref={mobilePinsRef}>
+                    {mobileThreadGeom.anchors.slice(0, -1).map((pt, idx) => (
+                      <circle
+                        key={`pin-m-${idx}`}
+                        cx={pt.x.toFixed(1)}
+                        cy={pt.y.toFixed(1)}
+                        r={2.8}
+                        fill="#A8142E"
+                        stroke="#FFF7F8"
+                        strokeWidth={1}
+                        style={{ opacity: 0, transition: "opacity 180ms ease-out" }}
+                      />
+                    ))}
+                  </g>
+                  <g ref={mobileOrnamentsRef}>
+                    {mobileThreadGeom.ornaments.map((orn, idx) => (
+                      <g
+                        key={`orn-m-${idx}`}
+                        transform={`translate(${orn.x.toFixed(1)}, ${orn.y.toFixed(1)})`}
+                        style={{ opacity: 0, transition: "opacity 320ms ease-out" }}
+                      >
+                        {orn.kind === "heart" ? (
+                          <path
+                            d={`M0 ${(orn.size * 0.72).toFixed(1)} C${(-orn.size * 0.74).toFixed(1)} ${(orn.size * 0.2).toFixed(1)} ${(-orn.size * 0.82).toFixed(1)} ${(-orn.size * 0.62).toFixed(1)} 0 ${(-orn.size * 0.24).toFixed(1)} C${(orn.size * 0.82).toFixed(1)} ${(-orn.size * 0.62).toFixed(1)} ${(orn.size * 0.74).toFixed(1)} ${(orn.size * 0.2).toFixed(1)} 0 ${(orn.size * 0.72).toFixed(1)} Z`}
+                            fill="rgba(214, 42, 74, 0.16)"
+                            className="thread-ornament-float"
+                          />
+                        ) : (
+                          <path
+                            d="M0 -4.5 L1 -1 L4.5 0 L1 1 L0 4.5 L-1 1 L-4.5 0 L-1 -1 Z"
+                            fill="#D99452"
+                            className="thread-ornament-twinkle"
+                          />
+                        )}
+                      </g>
+                    ))}
+                  </g>
+                  <g ref={mobileTipRef} style={{ opacity: 0 }}>
+                    <circle
+                      r={9}
+                      fill="rgba(201, 28, 56, 0.26)"
+                      className="thread-nib-halo"
+                    />
+                    <path
+                      d="M0 4.2 C-3.8 1.3 -6.2 -1 -6.2 -3.4 C-6.2 -5.4 -4.6 -6.8 -2.8 -6.8 C-1.5 -6.8 -0.5 -6.1 0 -5.1 C0.5 -6.1 1.5 -6.8 2.8 -6.8 C4.6 -6.8 6.2 -5.4 6.2 -3.4 C6.2 -1 3.8 1.3 0 4.2 Z"
+                      fill="#C41634"
+                      stroke="#FFF6F7"
+                      strokeWidth={1.1}
+                    />
+                  </g>
+                  <g
+                    ref={mobileEndKnotRef}
+                    transform={`translate(${mobileThreadGeom.endX.toFixed(1)}, ${mobileThreadGeom.endY.toFixed(1)})`}
+                    style={{ opacity: 0 }}
+                  >
+                    <circle r={10} fill="rgba(184, 22, 50, 0.18)" />
+                    <path
+                      d="M0 4.5 C-4.2 1.4 -6.8 -1 -6.8 -3.6 C-6.8 -5.8 -5 -7.3 -3 -7.3 C-1.6 -7.3 -0.5 -6.5 0 -5.5 C0.5 -6.5 1.6 -7.3 3 -7.3 C5 -7.3 6.8 -5.8 6.8 -3.6 C6.8 -1 4.2 1.4 0 4.5 Z"
+                      fill="#A6142C"
+                      stroke="#FFF6F7"
+                      strokeWidth={1}
+                    />
+                  </g>
+                </svg>
+              ) : null}
             </div>
           </div>
-        )}
-
-        <div
-          role="tablist"
-          aria-label="Choose mobile scrapbook page"
-          className="px-4 pt-3 pb-20 flex items-center justify-center gap-2 bg-[#EAD7CE]/70"
-        >
-          {CHAPTER_LABELS.map((label, idx) => (
-            <button
-              key={label}
-              type="button"
-              role="tab"
-              aria-selected={mobilePage === idx}
-              onClick={() => {
-                playPageFlip();
-                setMobilePage(idx);
-              }}
-              className={`h-9 min-w-9 rounded-full px-3 text-[13px] font-medium cursor-pointer ${
-                mobilePage === idx
-                  ? "bg-[#7A1B30] text-[#FFFDF9]"
-                  : "bg-[#FFFDF9] text-[#5A1828] border border-[#DFC4CA]"
-              }`}
-            >
-              {idx === 4 ? `${photos.length} Photos` : idx + 1}
-            </button>
-          ))}
         </div>
       </div>
 
