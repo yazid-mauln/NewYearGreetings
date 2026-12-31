@@ -115,13 +115,13 @@ export function FloatingDraggablePingu({
       renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: true,
-        powerPreference: "high-performance",
+        powerPreference: "low-power",
       });
     } catch {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(size, size);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -173,14 +173,20 @@ export function FloatingDraggablePingu({
     });
 
     const reduced = prefersReducedMotion();
+    let lastRenderSec = -1;
 
-    // Unified GSAP single-clock floating + drag tilt + 3D render
+    // Unified GSAP single-clock floating + drag tilt + 3D render (~30fps idle, full rate while dragging)
     const onTick = (timeSec: number) => {
-      if (disposed || !visibleRef.current) return;
+      if (disposed || !visibleRef.current || document.hidden) return;
+
+      const drag = dragRef.current;
+      if (!drag.active && spinBoostRef.current <= 0.002 && timeSec - lastRenderSec < 0.032) {
+        return;
+      }
+      lastRenderSec = timeSec;
 
       const wrap = wrapperRef.current;
       const pos = posRef.current;
-      const drag = dragRef.current;
 
       // Decay drag velocity & scroll velocity smoothly
       drag.velX *= 0.86;
