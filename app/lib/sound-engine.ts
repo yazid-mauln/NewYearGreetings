@@ -44,14 +44,6 @@ async function loadNootBuffer(ctx: AudioContext): Promise<AudioBuffer | null> {
   return nootBufferPromise;
 }
 
-/** Pre-warm the real cartoon Pingu Noot Noot MP3 after first gesture */
-export function preloadNootAudio(): void {
-  const ctx = getAudioContext();
-  if (ctx) {
-    void loadNootBuffer(ctx);
-  }
-}
-
 /**
  * Plays the authentic cartoon Pingu / Pinga "Noot Noot!" voice from /audio/noot-noot.mp3.
  * variant "pingu" = classic original pitch (1.0), "pinga" = playful higher pitch (1.22).
@@ -177,44 +169,6 @@ export function playCameraShutter(): void {
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.11, now);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
-
-  noise.connect(filter);
-  filter.connect(gain);
-  gain.connect(ctx.destination);
-  noise.start(now);
-}
-
-/** Soft, warm tactile paper page-turn sound for the 4-page animated scrapbook */
-export function playPageFlip(): void {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
-  const now = ctx.currentTime;
-  const duration = 0.24;
-  const bufferSize = Math.floor(ctx.sampleRate * duration);
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-
-  for (let i = 0; i < bufferSize; i++) {
-    const t = i / bufferSize;
-    // Soft bell-shaped paper rustle envelope
-    const env = Math.sin(Math.PI * t) * Math.pow(1 - t, 0.55);
-    data[i] = (Math.random() * 2 - 1) * env;
-  }
-
-  const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
-
-  const filter = ctx.createBiquadFilter();
-  filter.type = "bandpass";
-  filter.frequency.setValueAtTime(1450, now);
-  filter.frequency.exponentialRampToValueAtTime(680, now + duration);
-  filter.Q.setValueAtTime(1.1, now);
-
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.12, now + 0.055);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
   noise.connect(filter);
   filter.connect(gain);

@@ -8,13 +8,6 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
-export const EASE = {
-  out: "expo.out",
-  inOut: "expo.inOut",
-  soft: "power3.out",
-  spring: "back.out(1.45)",
-} as const;
-
 export const prefersReducedMotion = (): boolean =>
   typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -45,16 +38,7 @@ export const idleState = {
 
 let lenisInstance: Lenis | null = null;
 let engineBooted = false;
-let lastPointer = { x: 0, y: 0 };
 const scrollListeners = new Set<(s: ScrollSnapshot) => void>();
-
-export function getLastPointer(): { x: number; y: number } {
-  if (typeof window === "undefined") return { x: 720, y: 450 };
-  if (lastPointer.x === 0 && lastPointer.y === 0) {
-    return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-  }
-  return lastPointer;
-}
 
 export function bootMotionEngine(): () => void {
   if (typeof window === "undefined" || engineBooted) return () => {};
@@ -64,19 +48,13 @@ export function bootMotionEngine(): () => void {
   const touch = isTouchDevice();
   const aim = { x: 0, y: 0 };
 
-  const onPointerDown = (e: PointerEvent) => {
-    lastPointer = { x: e.clientX, y: e.clientY };
-  };
-
   const onPointerMove = (e: PointerEvent) => {
-    lastPointer = { x: e.clientX, y: e.clientY };
     if (!reduced && !touch) {
       aim.x = e.clientX / window.innerWidth - 0.5;
       aim.y = e.clientY / window.innerHeight - 0.5;
     }
   };
 
-  window.addEventListener("pointerdown", onPointerDown, { passive: true });
   window.addEventListener("pointermove", onPointerMove, { passive: true });
 
   const nativeScroll = () => {
@@ -94,8 +72,8 @@ export function bootMotionEngine(): () => void {
 
   if (!reduced) {
     lenisInstance = new Lenis({
-      lerp: 0.095,
-      wheelMultiplier: 0.95,
+      lerp: 0.16,
+      wheelMultiplier: 1.05,
       touchMultiplier: 1.15,
     });
 
@@ -115,6 +93,7 @@ export function bootMotionEngine(): () => void {
   }
 
   const tickerCallback = (time: number) => {
+    if (document.hidden) return;
     if (lenisInstance) {
       lenisInstance.raf(time * 1000);
     }
@@ -134,7 +113,6 @@ export function bootMotionEngine(): () => void {
   return () => {
     engineBooted = false;
     gsap.ticker.remove(tickerCallback);
-    window.removeEventListener("pointerdown", onPointerDown);
     window.removeEventListener("pointermove", onPointerMove);
     window.removeEventListener("scroll", nativeScroll);
     lenisInstance?.destroy();
@@ -160,23 +138,6 @@ export function resetScrollImmediate(): void {
   scrollSnapshot.progress = 0;
   scrollListeners.forEach((fn) => fn(scrollSnapshot));
   ScrollTrigger.refresh();
-}
-
-export function smoothScrollTo(target: string | HTMLElement | number): void {
-  if (lenisInstance && !prefersReducedMotion()) {
-    lenisInstance.scrollTo(target, {
-      duration: 1.35,
-      easing: (t) => 1 - Math.pow(1 - t, 4),
-    });
-    return;
-  }
-  if (typeof target === "number") {
-    window.scrollTo({ top: target });
-  } else {
-    const el =
-      typeof target === "string" ? document.querySelector(target) : target;
-    el?.scrollIntoView();
-  }
 }
 
 export function stopSmoothScroll(): void {

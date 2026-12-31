@@ -44,24 +44,23 @@ function createBurstParticles(): BloomParticle[] {
   const rand = seededRandom(20270214);
   const particles: BloomParticle[] = [];
 
-  // 128 lush blooms spraying upward out of the gift box to cover the entire viewport,
-  // then cascading downward off the bottom edge like the TikTok video (00:02 - 00:06.5).
-  for (let i = 0; i < 128; i++) {
-    const col = i % 10;
-    const row = Math.floor(i / 10);
-    const gx = (col + 0.5) / 10 + (rand() - 0.5) * 0.14;
-    const gy = (row + 0.5) / 13 + (rand() - 0.5) * 0.14;
+  // 56 blooms keep the burst lush while staying smooth on mobile and GitHub Pages.
+  for (let i = 0; i < 56; i++) {
+    const col = i % 8;
+    const row = Math.floor(i / 8);
+    const gx = (col + 0.5) / 8 + (rand() - 0.5) * 0.16;
+    const gy = (row + 0.5) / 7 + (rand() - 0.5) * 0.16;
     particles.push({
-      imgIndex: i % 11 === 0 ? 4 : Math.floor(rand() * 4),
+      imgIndex: i % 9 === 0 ? 4 : Math.floor(rand() * 4),
       tx: gx,
       ty: gy,
-      sizeRatio: 0.2 + rand() * 0.17,
-      delayMs: rand() * 720,
-      riseDurationMs: 850 + rand() * 520,
+      sizeRatio: 0.24 + rand() * 0.18,
+      delayMs: rand() * 340,
+      riseDurationMs: 480 + rand() * 280,
       baseRot: (rand() - 0.5) * Math.PI * 2,
       spinDelta: (rand() - 0.5) * 0.8,
-      fallDelayRatio: (1 - gy) * 0.35 + rand() * 0.18,
-      fallSpeed: 0.9 + rand() * 0.45,
+      fallDelayRatio: (1 - gy) * 0.3 + rand() * 0.16,
+      fallSpeed: 1.05 + rand() * 0.4,
     });
   }
 
@@ -112,21 +111,21 @@ export function CrimsonFloralBurst({
 
     const particles = createBurstParticles();
     const startMs = performance.now();
-    const peakMs = 1550;
-    const cascadeStartMs = 1850;
-    const totalDurationMs = 3150;
+    const peakMs = 820;
+    const cascadeStartMs = 960;
+    const totalDurationMs = 1720;
     let peakFired = false;
     let raf = 0;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // 1x backing buffer avoids 4x pixel fill-rate cost during full-screen floral burst
       const w = window.innerWidth;
       const h = window.innerHeight;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
+      canvas.width = w;
+      canvas.height = h;
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
     };
 
     resize();
@@ -149,11 +148,11 @@ export function CrimsonFloralBurst({
       }
 
       // Warm crimson-rose floral backdrop glow at peak fullness
-      if (elapsed > 950 && elapsed < cascadeStartMs + 550) {
-        const riseIn = Math.min(1, (elapsed - 950) / 550);
+      if (elapsed > 460 && elapsed < cascadeStartMs + 360) {
+        const riseIn = Math.min(1, (elapsed - 460) / 360);
         const fadeOut =
           elapsed > cascadeStartMs
-            ? 1 - Math.min(1, (elapsed - cascadeStartMs) / 550)
+            ? 1 - Math.min(1, (elapsed - cascadeStartMs) / 360)
             : 1;
         const alpha = riseIn * fadeOut * 0.85;
         if (alpha > 0.01) {
