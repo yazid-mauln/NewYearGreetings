@@ -115,13 +115,13 @@ export function FloatingDraggablePingu({
       renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: true,
-        powerPreference: "low-power",
+        powerPreference: "high-performance",
       });
     } catch {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(size, size);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -176,7 +176,7 @@ export function FloatingDraggablePingu({
 
     // Unified GSAP single-clock floating + drag tilt + 3D render
     const onTick = (timeSec: number) => {
-      if (disposed || !visibleRef.current || document.hidden) return;
+      if (disposed || !visibleRef.current) return;
 
       const wrap = wrapperRef.current;
       const pos = posRef.current;

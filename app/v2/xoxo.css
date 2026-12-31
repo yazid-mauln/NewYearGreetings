@@ -372,10 +372,44 @@
   }
 }
 
+@keyframes thread-heart-float {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.08);
+  }
+}
+
+@keyframes thread-sparkle-twinkle {
+  0%,
+  100% {
+    transform: scale(0.85) rotate(0deg);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.22) rotate(18deg);
+    opacity: 1;
+  }
+}
+
 .thread-nib-halo {
   transform-box: fill-box;
   transform-origin: center;
   animation: thread-nib-pulse 1.5s ease-in-out infinite;
+}
+
+.thread-ornament-float {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: thread-heart-float 2.8s ease-in-out infinite;
+}
+
+.thread-ornament-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: thread-sparkle-twinkle 2.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -385,7 +419,9 @@
   .animate-xoxo-disco,
   .animate-xoxo-zoom,
   .animate-xoxo-heart-pop,
-  .thread-nib-halo {
+  .thread-nib-halo,
+  .thread-ornament-float,
+  .thread-ornament-twinkle {
     animation: none !important;
   }
 }

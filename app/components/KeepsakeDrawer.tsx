@@ -192,8 +192,6 @@ export function KeepsakeDrawer({
                 src={assetPath("/images/bouquet.jpg")}
                 alt="Watercolor flower bouquet for Helena"
                 fill
-                loading="lazy"
-                decoding="async"
                 sizes="210px"
                 className="object-contain select-none"
               />

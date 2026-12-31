@@ -160,7 +160,6 @@ function NaturalPolaroid({
           alt=""
           fill
           loading={eager ? "eager" : "lazy"}
-          decoding="async"
           sizes="(max-width: 640px) 48vw, 320px"
           className="object-contain transition-transform duration-500 group-hover:scale-[1.03]"
         />
@@ -393,46 +392,38 @@ function measurePhotoToPhotoGeometry(
 }
 
 /**
- * Samples the SVG path ONCE into a compact Float32Array [x0, y0, x1, y1, ...]
- * so both trigger indexing and 60fps scroll tip placement run in O(1) without getPointAtLength().
+ * Computes exact normalized path progress (0..1) where the thread arrives at each point
+ * in monotonic order along the SVG path.
  */
-function samplePathPoints(
+function computeOrderedPointProgresses(
   mainEl: SVGPathElement,
   totalLen: number,
-  samples = 640
-): Float32Array {
-  const table = new Float32Array((samples + 1) * 2);
-  if (totalLen <= 0) return table;
-  const step = totalLen / samples;
-  for (let i = 0; i <= samples; i++) {
-    const p = mainEl.getPointAtLength(Math.min(totalLen, i * step));
-    table[i * 2] = p.x;
-    table[i * 2 + 1] = p.y;
-  }
-  return table;
-}
-
-function computeOrderedPointProgresses(
-  table: Float32Array,
   targets: Array<{ x: number; y: number }>,
   pinLast = false
 ): number[] {
-  const samples = Math.floor(table.length / 2) - 1;
-  if (samples <= 0 || targets.length === 0) return [];
+  if (totalLen <= 0 || targets.length === 0) return [];
+  const samples = Math.max(900, targets.length * 18);
+  const step = totalLen / samples;
+  const pts: { s: number; x: number; y: number }[] = [];
+  for (let i = 0; i <= samples; i++) {
+    const s = Math.min(totalLen, i * step);
+    const p = mainEl.getPointAtLength(s);
+    pts.push({ s, x: p.x, y: p.y });
+  }
 
   let cursor = 0;
   return targets.map((target, idx) => {
     const isLast = pinLast && idx === targets.length - 1;
     if (isLast) return 0.992;
     const searchEnd = Math.min(
-      samples,
+      pts.length - 1,
       cursor + Math.ceil((samples / targets.length) * 3.2)
     );
     let bestIdx = cursor;
     let bestDist = Infinity;
     for (let j = cursor; j <= searchEnd; j++) {
-      const dx = table[j * 2] - target.x;
-      const dy = table[j * 2 + 1] - target.y;
+      const dx = pts[j].x - target.x;
+      const dy = pts[j].y - target.y;
       const d2 = dx * dx + dy * dy;
       if (d2 < bestDist) {
         bestDist = d2;
@@ -440,7 +431,7 @@ function computeOrderedPointProgresses(
       }
     }
     cursor = Math.max(cursor, bestIdx);
-    return bestIdx / samples;
+    return pts[bestIdx].s / totalLen;
   });
 }
 
@@ -454,7 +445,6 @@ function applyRedThreadProgress(
   pinTriggers: number[],
   ornamentsGroupEl: SVGGElement | null,
   ornamentTriggers: number[],
-  pathTable: Float32Array | null,
   totalLen: number,
   progress: number
 ) {
@@ -467,18 +457,10 @@ function applyRedThreadProgress(
   mainEl.style.strokeDashoffset = offset;
   if (sheenEl) sheenEl.style.strokeDashoffset = offset;
 
-  if (tipEl && pathTable && pathTable.length >= 4) {
+  if (tipEl) {
     if (t > 0.004 && t < 0.996) {
-      const samples = pathTable.length / 2 - 1;
-      const fIdx = t * samples;
-      const i0 = Math.min(samples - 1, Math.floor(fIdx));
-      const frac = fIdx - i0;
-      const x =
-        pathTable[i0 * 2] + (pathTable[(i0 + 1) * 2] - pathTable[i0 * 2]) * frac;
-      const y =
-        pathTable[i0 * 2 + 1] +
-        (pathTable[(i0 + 1) * 2 + 1] - pathTable[i0 * 2 + 1]) * frac;
-      tipEl.setAttribute("transform", `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+      const pt = mainEl.getPointAtLength(drawn);
+      tipEl.setAttribute("transform", `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
       tipEl.style.opacity = "1";
     } else {
       tipEl.style.opacity = "0";
@@ -531,7 +513,6 @@ export function FullScreenScrollScrapbook() {
   const redThreadPinTriggersRef = useRef<number[]>([]);
   const redThreadOrnamentsRef = useRef<SVGGElement | null>(null);
   const redThreadOrnamentTriggersRef = useRef<number[]>([]);
-  const redThreadTableRef = useRef<Float32Array | null>(null);
   const redThreadLenRef = useRef<number>(0);
   const lastProgressRef = useRef<number>(0);
   const [desktopThreadGeom, setDesktopThreadGeom] =
@@ -550,26 +531,12 @@ export function FullScreenScrollScrapbook() {
   const mobilePinTriggersRef = useRef<number[]>([]);
   const mobileOrnamentsRef = useRef<SVGGElement | null>(null);
   const mobileOrnamentTriggersRef = useRef<number[]>([]);
-  const mobileTableRef = useRef<Float32Array | null>(null);
   const mobileThreadLenRef = useRef<number>(0);
   const [mobileThreadGeom, setMobileThreadGeom] =
     useState<ThreadGeometry | null>(null);
 
-  const [isDesktop, setIsDesktop] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia("(min-width: 768px)").matches
-      : true
-  );
   const [activeSpread, setActiveSpread] = useState(0);
   const [selectedPhoto, setSelectedPhoto] = useState<ArchivePhoto | null>(null);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 768px)");
-    const sync = () => setIsDesktop(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   // Interactive handmade craft states
   const [openEnvelopeIdx, setOpenEnvelopeIdx] = useState<number | null>(0);
@@ -638,9 +605,9 @@ export function FullScreenScrollScrapbook() {
     };
   }, [photos, selectedIdx, selectedPhoto]);
 
-  // Measure desktop horizontal wrap-up track so the Red Thread weaves from photo #1 to #100
+  // Measure desktop horizontal wrap-up track so the Red Thread weaves from the
+  // "To my dearest Helena" wax seal directly from photo #1 to photo #60
   useEffect(() => {
-    if (!isDesktop) return;
     const track = wrapTrackRef.current;
     const startEl = redThreadStartRef.current;
     if (!track || !startEl) return;
@@ -668,9 +635,9 @@ export function FullScreenScrollScrapbook() {
       ro.disconnect();
       window.clearTimeout(timer);
     };
-  }, [isDesktop]);
+  }, []);
 
-  // Initialize desktop SVG dasharray + O(1) lookup table & re-sync to current scroll progress
+  // Initialize desktop SVG dasharray + photo pin triggers & re-sync to current scroll progress
   useEffect(() => {
     const mainEl = redThreadMainRef.current;
     const shadowEl = redThreadShadowRef.current;
@@ -679,15 +646,15 @@ export function FullScreenScrollScrapbook() {
 
     const totalLen = mainEl.getTotalLength();
     redThreadLenRef.current = totalLen;
-    const table = samplePathPoints(mainEl, totalLen, 640);
-    redThreadTableRef.current = table;
     redThreadPinTriggersRef.current = computeOrderedPointProgresses(
-      table,
+      mainEl,
+      totalLen,
       desktopThreadGeom.anchors,
       true
     );
     redThreadOrnamentTriggersRef.current = computeOrderedPointProgresses(
-      table,
+      mainEl,
+      totalLen,
       desktopThreadGeom.ornaments
     );
     const dashStr = `${totalLen.toFixed(1)} ${totalLen.toFixed(1)}`;
@@ -708,7 +675,6 @@ export function FullScreenScrollScrapbook() {
       redThreadPinTriggersRef.current,
       redThreadOrnamentsRef.current,
       redThreadOrnamentTriggersRef.current,
-      table,
       totalLen,
       threadT
     );
@@ -731,14 +697,12 @@ export function FullScreenScrollScrapbook() {
       mobilePinTriggersRef.current,
       mobileOrnamentsRef.current,
       mobileOrnamentTriggersRef.current,
-      mobileTableRef.current,
       mobileThreadLenRef.current,
       threadT
     );
   }, []);
 
   useEffect(() => {
-    if (isDesktop) return;
     const track = mobileTrackRef.current;
     const startEl = mobileStartRef.current;
     if (!track || !startEl) return;
@@ -756,7 +720,7 @@ export function FullScreenScrollScrapbook() {
       window.cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [isDesktop]);
+  }, []);
 
   useEffect(() => {
     const mainEl = mobileMainRef.current;
@@ -766,15 +730,15 @@ export function FullScreenScrollScrapbook() {
 
     const totalLen = mainEl.getTotalLength();
     mobileThreadLenRef.current = totalLen;
-    const table = samplePathPoints(mainEl, totalLen, 500);
-    mobileTableRef.current = table;
     mobilePinTriggersRef.current = computeOrderedPointProgresses(
-      table,
+      mainEl,
+      totalLen,
       mobileThreadGeom.anchors,
       true
     );
     mobileOrnamentTriggersRef.current = computeOrderedPointProgresses(
-      table,
+      mainEl,
+      totalLen,
       mobileThreadGeom.ornaments
     );
     const dashStr = `${totalLen.toFixed(1)} ${totalLen.toFixed(1)}`;
@@ -795,7 +759,7 @@ export function FullScreenScrollScrapbook() {
    */
   useEffect(() => {
     const section = sectionRef.current;
-    if (!section || !isDesktop) return;
+    if (!section) return;
 
     const mm = gsap.matchMedia();
 
@@ -872,7 +836,6 @@ export function FullScreenScrollScrapbook() {
               redThreadPinTriggersRef.current,
               redThreadOrnamentsRef.current,
               redThreadOrnamentTriggersRef.current,
-              redThreadTableRef.current,
               redThreadLenRef.current,
               threadT
             );
@@ -886,7 +849,7 @@ export function FullScreenScrollScrapbook() {
           start: "top top",
           end: () => `+=${Math.max(8200, window.innerHeight * 10.6)}`,
           pin: true,
-          scrub: 0.15,
+          scrub: 1.15,
           anticipatePin: 1,
           invalidateOnRefresh: true,
           onUpdate: (self) => applyProgress(self.progress),
@@ -900,7 +863,7 @@ export function FullScreenScrollScrapbook() {
     );
 
     return () => mm.revert();
-  }, [isDesktop]);
+  }, []);
 
   /**
    * LUXURY EDITORIAL LEFT PAGES (0..4)
@@ -1699,16 +1662,16 @@ export function FullScreenScrollScrapbook() {
             ))}
           </g>
 
-          {/* Static-composited heart glows & stars (opacity pop-in only, no 84x 60fps SVG repaints) */}
+          {/* Animated blooming heart glows & sparkling stars appearing as each motif completes */}
           <g ref={redThreadOrnamentsRef}>
             {desktopThreadGeom.ornaments.map((orn, idx) => (
               <g
                 key={`orn-d-${idx}`}
                 transform={`translate(${orn.x.toFixed(1)}, ${orn.y.toFixed(1)})`}
-                style={{ opacity: 0, transition: "opacity 280ms ease-out" }}
+                style={{ opacity: 0, transition: "opacity 360ms ease-out" }}
               >
                 {orn.kind === "heart" ? (
-                  <g>
+                  <g className="thread-ornament-float">
                     <path
                       d={`M0 ${(orn.size * 0.72).toFixed(1)} C${(-orn.size * 0.74).toFixed(1)} ${(orn.size * 0.2).toFixed(1)} ${(-orn.size * 0.82).toFixed(1)} ${(-orn.size * 0.62).toFixed(1)} 0 ${(-orn.size * 0.24).toFixed(1)} C${(orn.size * 0.82).toFixed(1)} ${(-orn.size * 0.62).toFixed(1)} ${(orn.size * 0.74).toFixed(1)} ${(orn.size * 0.2).toFixed(1)} 0 ${(orn.size * 0.72).toFixed(1)} Z`}
                       fill="rgba(214, 42, 74, 0.14)"
@@ -1723,10 +1686,11 @@ export function FullScreenScrollScrapbook() {
                       d="M0 -6 L1.4 -1.4 L6 0 L1.4 1.4 L0 6 L-1.4 1.4 L-6 0 L-1.4 -1.4 Z"
                       transform={`translate(${(-orn.size * 0.9).toFixed(1)}, ${(orn.size * 0.72).toFixed(1)})`}
                       fill="#D99452"
+                      className="thread-ornament-twinkle"
                     />
                   </g>
                 ) : orn.kind === "infinity" ? (
-                  <g>
+                  <g className="thread-ornament-twinkle">
                     <path
                       d="M0 -5.5 L1.3 -1.3 L5.5 0 L1.3 1.3 L0 5.5 L-1.3 1.3 L-5.5 0 L-1.3 -1.3 Z"
                       transform={`translate(${(-orn.size * 0.6).toFixed(1)}, 0)`}
@@ -1741,12 +1705,14 @@ export function FullScreenScrollScrapbook() {
                     />
                   </g>
                 ) : (
-                  <path
-                    d="M0 -5 L1.2 -1.2 L5 0 L1.2 1.2 L0 5 L-1.2 1.2 L-5 0 L-1.2 -1.2 Z"
-                    transform={`translate(0, ${(-orn.size * 0.35).toFixed(1)})`}
-                    fill="#C92240"
-                    opacity="0.78"
-                  />
+                  <g className="thread-ornament-twinkle">
+                    <path
+                      d="M0 -5 L1.2 -1.2 L5 0 L1.2 1.2 L0 5 L-1.2 1.2 L-5 0 L-1.2 -1.2 Z"
+                      transform={`translate(0, ${(-orn.size * 0.35).toFixed(1)})`}
+                      fill="#C92240"
+                      opacity="0.78"
+                    />
+                  </g>
                 )}
               </g>
             ))}
@@ -1778,7 +1744,7 @@ export function FullScreenScrollScrapbook() {
               fill="rgba(201, 28, 56, 0.22)"
               className="thread-nib-halo"
             />
-            <g>
+            <g className="thread-ornament-float">
               <path
                 d="M0 7.5 C-6.8 2.4 -10.8 -1.6 -10.8 -5.8 C-10.8 -9.2 -8.1 -11.6 -4.8 -11.6 C-2.5 -11.6 -0.8 -10.4 0 -8.8 C0.8 -10.4 2.5 -11.6 4.8 -11.6 C8.1 -11.6 10.8 -9.2 10.8 -5.8 C10.8 -1.6 6.8 2.4 0 7.5 Z"
                 fill="#A6142C"
@@ -1789,11 +1755,13 @@ export function FullScreenScrollScrapbook() {
                 d="M0 -5.5 L1.3 -1.3 L5.5 0 L1.3 1.3 L0 5.5 L-1.3 1.3 L-5.5 0 L-1.3 -1.3 Z"
                 transform="translate(13, -12)"
                 fill="#D99452"
+                className="thread-ornament-twinkle"
               />
               <path
                 d="M0 -4.5 L1 -1 L4.5 0 L1 1 L0 4.5 L-1 1 L-4.5 0 L-1 -1 Z"
                 transform="translate(-14, -9)"
                 fill="#C92240"
+                className="thread-ornament-twinkle"
               />
             </g>
           </g>
@@ -1811,10 +1779,11 @@ export function FullScreenScrollScrapbook() {
       aria-label="Full-screen interactive 3D Scrapbook and 60-photo horizontal wrap-up"
       className="relative w-full min-h-[100svh] md:h-[100svh] bg-[#5E0A18] md:py-[6px] overflow-hidden select-none"
     >
-      {/* Mount only desktop OR mobile branch to halve DOM images & SVG work */}
-      {isDesktop ? (
+      {/* =====================================================================
+          DESKTOP 100% FULL-SCREEN PINNED 3D BOOK + HORIZONTAL SCROLL WRAP-UP
+         ===================================================================== */}
       <div
-        className="relative w-full h-full shadow-[inset_0_0_24px_rgba(48,12,20,0.22)]"
+        className="hidden md:block relative w-full h-full shadow-[inset_0_0_24px_rgba(48,12,20,0.22)]"
         style={{ perspective: "2600px" }}
       >
         <div className="grid grid-cols-2 w-full h-full relative">
@@ -1926,8 +1895,11 @@ export function FullScreenScrollScrapbook() {
           {renderHorizontal60WrapUpTrack()}
         </div>
       </div>
-      ) : (
-      <div className="w-full archival-paper">
+
+      {/* =====================================================================
+          MOBILE FULL-SCREEN BOOK PAGES + UNCROPPED HORIZONTAL SWIPE 100 PHOTOS
+         ===================================================================== */}
+      <div className="md:hidden w-full archival-paper">
         {[0, 1, 2, 3].map((spreadIdx) => (
           <div
             key={`mobile-spread-${spreadIdx}`}
@@ -2055,11 +2027,13 @@ export function FullScreenScrollScrapbook() {
                           <path
                             d={`M0 ${(orn.size * 0.72).toFixed(1)} C${(-orn.size * 0.74).toFixed(1)} ${(orn.size * 0.2).toFixed(1)} ${(-orn.size * 0.82).toFixed(1)} ${(-orn.size * 0.62).toFixed(1)} 0 ${(-orn.size * 0.24).toFixed(1)} C${(orn.size * 0.82).toFixed(1)} ${(-orn.size * 0.62).toFixed(1)} ${(orn.size * 0.74).toFixed(1)} ${(orn.size * 0.2).toFixed(1)} 0 ${(orn.size * 0.72).toFixed(1)} Z`}
                             fill="rgba(214, 42, 74, 0.16)"
+                            className="thread-ornament-float"
                           />
                         ) : (
                           <path
                             d="M0 -4.5 L1 -1 L4.5 0 L1 1 L0 4.5 L-1 1 L-4.5 0 L-1 -1 Z"
                             fill="#D99452"
+                            className="thread-ornament-twinkle"
                           />
                         )}
                       </g>
@@ -2097,7 +2071,6 @@ export function FullScreenScrollScrapbook() {
           </div>
         </div>
       </div>
-      )}
 
       {/* Clean Captionless Uncropped Lightbox Modal */}
       {activePhoto ? (

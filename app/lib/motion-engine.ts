@@ -72,8 +72,8 @@ export function bootMotionEngine(): () => void {
 
   if (!reduced) {
     lenisInstance = new Lenis({
-      lerp: 0.16,
-      wheelMultiplier: 1.05,
+      lerp: 0.095,
+      wheelMultiplier: 0.95,
       touchMultiplier: 1.15,
     });
 

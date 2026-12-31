@@ -908,8 +908,11 @@ export function XoxoScrapbookV2() {
             </section>
           </div>
 
-          {/* Defer 100-photo scrapbook DOM until gift box opens */}
-          {phase === "revealed" ? <FullScreenScrollScrapbook /> : null}
+          {/* =================================================================
+              PART B: 100% FULL-SCREEN PINNED 3D BOOK-TURN SCRAPBOOK
+              + HORIZONTAL-SCROLL WRAP-UP OF ALL 60 CAPTIONLESS PHOTOS!
+             ================================================================= */}
+          <FullScreenScrollScrapbook />
 
           {/* =================================================================
               PART C: XOXO CRIMSON FINALE (Black & White Cats + "i love u")
@@ -993,10 +996,8 @@ export function XoxoScrapbookV2() {
           </div>
         </main>
 
-        {/* Mount 3D Pingu after floral burst finishes so WebGL init never stutters the transition */}
-        {phase === "revealed" && !burstActive ? (
-          <LazyFloatingDraggablePingu visible />
-        ) : null}
+        {/* ONLY Floating & Draggable 3D Pingu 2 (pingu2.glb) */}
+        <LazyFloatingDraggablePingu visible={phase === "revealed"} />
       </div>
 
       {/* Persistent Design 1 KeepsakeDrawer (Mini letter, Voice note, Bouquet bloom, YouTube soundtrack) */}
